@@ -3,6 +3,7 @@
 
 import { webcrypto } from 'node:crypto';
 import { writeSync } from 'node:fs';
+import { addArrayMethods } from '../arrays';
 
 // El Node de Android manda sus propios avisos al registro del sistema: por aquí los ve la app, que los enseña si no arranca.
 process.on('uncaughtException', (err) => {
@@ -13,23 +14,7 @@ console.error = console.log;
 
 if (!('crypto' in globalThis)) Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true, writable: true });
 
-const proto = Array.prototype as unknown as Record<string, unknown>;
-const add = (name: string, fn: (this: unknown[], ...args: never[]) => unknown) => {
-  if (!(name in proto)) Object.defineProperty(proto, name, { value: fn, writable: true, configurable: true });
-};
-add('with', function (index: number, value: unknown) {
-  const at = index < 0 ? this.length + index : index;
-  if (at < 0 || at >= this.length) throw new RangeError('Invalid index');
-  const copy = [...this];
-  copy[at] = value;
-  return copy;
-});
-add('toSorted', function (compare?: (a: unknown, b: unknown) => number) {
-  return [...this].sort(compare);
-});
-add('toReversed', function () {
-  return [...this].reverse();
-});
+addArrayMethods(Array.prototype);
 
 /** Sin ICU, `TextDecoder` no admite `fatal`: aquí se mira si el texto, vuelto a escribir, da los mismos bytes. */
 export function strictDecoder(Base: typeof TextDecoder): typeof TextDecoder {

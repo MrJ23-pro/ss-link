@@ -1,4 +1,5 @@
 // La página del WebView: la ventana de la app de escritorio, con los botones en pantalla y lo que cambia en un teléfono.
+import './compat';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';

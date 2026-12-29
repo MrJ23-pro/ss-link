@@ -15,3 +15,4 @@ Otro envoltorio para el motor y la ventana del escritorio (ADR 0080). Solo juego
 ## Probar sin teléfono
 
 `pnpm --filter @ss-link/desktop android` deja en `android/dist/node` lo que ejecuta Node, y también arranca en Linux: necesita las variables `SSLINK_*` de `NodeProcess.launch`, el núcleo de Linux en `SSLINK_CORES` (`melondsds_libretro.so`), el `koffi.node` de Linux y un `window.SslinkAndroid` de mentira en el navegador. Pásalo con Node 18, que es lo que hay en el teléfono.
+- **WebView viejos**: el de un Android sin actualizar puede ser de hace años (una AYN Thor enseñó una página vacía). La sintaxis se baja a Chrome 87, `page/compat.ts` añade lo que falta y `build/old-css.ts`, los colores. Si la ventana del escritorio usa algo nuevo, pruébalo con un Chromium viejo (`chromium-browser-snapshots`). Probado con 87, 91, 101, 109 y 114. `page/guard.ts` enseña el error si la página no llega a arrancar.
