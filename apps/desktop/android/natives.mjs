@@ -1,7 +1,7 @@
 // Las bibliotecas que lleva la app de Android, cada una en una versión fija y comprobada por su huella (como ADR 0016).
 // No se versionan. Se descargan a dist/downloads.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256, TAR } from '../../../tools/core/pinned-core.mjs';
@@ -12,11 +12,6 @@ export const ABI = 'arm64-v8a';
 const NODE = {
   url: 'https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip',
   sha256: 'bd7321eaa1a7602fbe0bb87302df2d79d87835cf4363fbdd17c350dbb485c2af',
-};
-/** El oficial: el de ADR 0032 solo se compila para Windows, y lo que añade es ir más deprisa al acelerar. */
-const MELONDS = {
-  url: 'https://github.com/JesseTG/melonds-ds/releases/download/v1.4.0/melondsds_libretro-android-Release.zip',
-  sha256: '555568396dd5cf230030e4dd0ff0b0c6ca7118231fe562bc50680fefa7ad8594',
 };
 export const KOFFI_VERSION = '3.4.1'; // la misma que el adaptador: la comprueba test/android/natives.test.ts
 const KOFFI = {
@@ -60,13 +55,27 @@ function extract(file, name, to) {
   }
 }
 
-/** Deja en `dir` las bibliotecas, menos las que salen del NDK. */
+const MELONDS = fileURLToPath(new URL('../../../tools/core/melonds/', import.meta.url));
+const SCRIPT = fileURLToPath(new URL('core.sh', import.meta.url));
+
+/**
+ * El núcleo de DS, compilado aquí (ADR 0080): el oficial de Android no sabe dibujar a más resolución. Tarda un par de
+ * minutos, y solo se repite si cambia de qué código sale.
+ */
+export function buildCore(ndk, dir) {
+  const sources = [SCRIPT, join(MELONDS, 'source.env'), ...readdirSync(join(MELONDS, 'patches')).sort().map((p) => join(MELONDS, 'patches', p))];
+  const print = sha256(Buffer.concat(sources.map((s) => readFileSync(s)))).slice(0, 16);
+  const core = join(dir, `melondsds-${print}.so`);
+  if (!existsSync(core)) execFileSync('bash', [SCRIPT, ndk, join(dir, 'core-build'), core], { stdio: 'inherit' });
+  return core;
+}
+
+/** Deja en `dir` las bibliotecas que se descargan. */
 export async function fetchNatives(dir, downloads) {
   mkdirSync(dir, { recursive: true });
   const azahar = join(downloads, azaharFile());
   if (!existsSync(azahar)) throw new Error(`Falta ${azahar}: compílalo con tools/core/azahar/build-android.sh.`);
   copyFileSync(azahar, join(dir, 'libazahar_libretro.so'));
   extract(await archive(downloads, NODE), `bin/${ABI}/libnode.so`, join(dir, 'libnode.so'));
-  extract(await archive(downloads, MELONDS), 'melondsds_libretro-android-Release/cores/melondsds_libretro_android.so', join(dir, 'libmelondsds_libretro.so'));
   extract(await archive(downloads, KOFFI), 'package/android_arm64/koffi.node', join(dir, 'libkoffi.so'));
 }

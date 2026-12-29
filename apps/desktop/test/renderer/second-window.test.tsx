@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { SslinkApi } from '../../src/preload/preload';
 import { App, type AppExtras } from '../../src/renderer/App';
-import { engineArrives, sessionOf, stubBrowser, type Painted } from './fake-engine';
+import { engineArrives, fakeGl, sessionOf, stubBrowser, type Painted } from './fake-engine';
 
 let painted: Painted[];
 let second: Window;
@@ -85,4 +85,26 @@ test('lo que cambia en un teléfono: botones en la portada, la velocidad se avis
     cleanup();
     window.localStorage.clear();
   }
+});
+
+test('si la pantalla con más detalle deja de llegar, se quita: se ve la del juego, y no la última que llegó', async () => {
+  const get = HTMLCanvasElement.prototype.getContext;
+  const card = fakeGl();
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string) {
+    return type === 'webgl2' ? card.gl : get.call(this, type as '2d');
+  } as never;
+  const { container } = render(<App extras={extras(null)} />);
+  await act(async () => {});
+  const { engine } = engineArrives();
+  engine({ ...sessionOf(), resolution: { wanted: 6, shown: 6 } });
+  const top = () => container.querySelector<HTMLCanvasElement>('canvas.filtered')!;
+  const frame = async (detail?: object) => {
+    engine({ t: 'frame', rgba: new ArrayBuffer(256 * 384 * 4), width: 256, height: 384, wide: null, detail } as never);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+  };
+  await frame({ data: new Uint8Array(1024 * 768 * 2), width: 1024, height: 768 });
+  expect([top().hidden, card.of('drawArrays').length]).toEqual([false, 1]);
+  await frame();
+  expect(top().hidden).toBe(true);
+  HTMLCanvasElement.prototype.getContext = get;
 });

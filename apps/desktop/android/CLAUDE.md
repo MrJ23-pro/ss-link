@@ -8,9 +8,15 @@ Otro envoltorio para el motor y la ventana del escritorio (ADR 0080). Juegos de 
 - `src/android/wire.ts`: cómo viajan los mensajes por los WebSockets locales. Admite lo que admite un `MessagePort`.
 - Las ROMs elegidas se copian a la carpeta de la app (`imports.ts`); las que no usa la biblioteca se borran al arrancar.
 
+## Dibujar a más resolución
+
+- `native/app/src/main/cpp/gl.cpp` (`libsslinkgl.so`) es el OpenGL que ve el núcleo; lo usa `GlesRender` (`gles.ts`, en el adaptador). `gl-shaders.inc` lo genera `shaders.mjs`: vuelve a hacerlo si cambias de versión del núcleo.
+- Las imágenes con detalle van por `/frames` del motor (`EnginePort.stream`, `page/frames.ts`); con 1× no cambia nada.
+- En Linux se prueba igual: `g++ -std=c++17 -O2 -fPIC -shared gl.cpp -lEGL -lGLESv2 -ldl -o libsslinkgl.so`, junto al núcleo de Linux en `SSLINK_CORES`. Con Mesa va por software: sirve para ver que la imagen está bien, no a qué velocidad va. `gles.test.ts` lo comprueba con `SSLINK_GL_LIBRARY`.
+
 ## El APK
 
-`pnpm --filter @ss-link/desktop apk` con `ANDROID_HOME` (SDK 35 y NDK), JDK 17 o posterior y Gradle 8.13 o posterior. Las bibliotecas se descargan con su huella (`natives.mjs`), menos el núcleo de 3DS: se compila antes, una vez por versión, con `ANDROID_NDK_HOME=<ndk> tools/core/azahar/build-android.sh`. **Fírmalo siempre con la misma clave** (`SSLINK_KEYSTORE`, `SSLINK_KEYSTORE_PASSWORD`): con otra, Android obliga a desinstalar la app, y con ella se van las partidas. La clave no se versiona. Sube `version` en `version.json` en cada APK que repartas.
+`pnpm --filter @ss-link/desktop apk` con `ANDROID_HOME` (SDK 35 y NDK), JDK 17 o posterior y Gradle 8.13 o posterior. Las bibliotecas se descargan con su huella (`natives.mjs`), menos los núcleos. El de DS se compila la primera vez (`core.sh`, dos minutos): pide git, CMake, Ninja y las cabeceras de OpenGL (`libgl-dev`). El de 3DS se compila antes, una vez por versión, con `ANDROID_NDK_HOME=<ndk> tools/core/azahar/build-android.sh`. **Fírmalo siempre con la misma clave** (`SSLINK_KEYSTORE`, `SSLINK_KEYSTORE_PASSWORD`): con otra, Android obliga a desinstalar la app, y con ella se van las partidas. La clave no se versiona. Sube `version` en `version.json` en cada APK que repartas.
 
 ## Probar sin teléfono
 

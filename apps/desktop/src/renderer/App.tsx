@@ -63,7 +63,7 @@ export interface AppExtras {
   /** Cómo se colocan las pantallas, a partir de lo elegido. */
   arrange(chosen: Arrangement): Arrangement;
   /** Lo que va encima de la app. */
-  render(ui: { playing: boolean; settings: Settings; realSpeed: number | null; change(patch: Partial<Settings>): void }): ReactNode;
+  render(ui: { playing: boolean; resolution: SessionInfo['resolution'] | null; stick: boolean; settings: Settings; realSpeed: number | null; change(patch: Partial<Settings>): void }): ReactNode;
   /** Lo que va en la portada, delante de la sala. */
   homeActions?: ReactNode;
   /** Al cambiar, la portada vuelve a leer la biblioteca. */
@@ -234,7 +234,8 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
           const data = new ImageData(rgba, width, height);
           paintScreens(data, screens.current, canvases.current);
           const { filter } = live.current;
-          if (isShader(filter)) paintFiltered(data, screens.current, filtered.current, filter);
+          // Siempre: sin filtro y sin detalle, esconde lo último que se pintó.
+          paintFiltered(data, screens.current, filtered.current, isShader(filter) ? filter : 'plain', image.detail);
         };
         showFrame(image, paint, ack);
       }
@@ -464,6 +465,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
             box={game}
             canvases={canvases}
             filtered={filtered}
+            detailed={extras !== undefined && (session?.resolution.shown ?? 1) > 1}
             touchWindow={extras?.touchWindow}
             over={overGame}
           />
@@ -543,7 +545,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
           })}
         </aside>
       </main>
-      {!modal && extras?.render({ playing: session !== null, settings, realSpeed, change })}
+      {!modal && extras?.render({ playing: session !== null, resolution: session && session.resolution, stick: !!session?.stick, settings, realSpeed, change })}
       {changing && (
         <div className="modal-backdrop">
           <div className="modal" role="dialog" aria-modal="true" aria-label={t.changeGame.label}

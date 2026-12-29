@@ -111,7 +111,7 @@ function Phone({ android }: { android: AndroidApi }) {
   const extras: AppExtras = {
     // De pie, una pantalla encima de otra; tumbado, una al lado de otra. Lo demás (tamaño, orden) es lo elegido.
     arrange: (a) => ({ ...a, direction: portrait ? 'stacked' : 'side' }),
-    render: ({ playing, settings: { column, ...settings }, realSpeed, change }) => (
+    render: ({ playing, resolution, stick, settings: { column, ...settings }, realSpeed, change }) => (
       <>
         <Playing on={playing} />
         {playing && <Scrim open={column} onClose={() => change({ column: false })} />}
@@ -120,7 +120,7 @@ function Phone({ android }: { android: AndroidApi }) {
           <nav id="phone-bar">
             <button type="button" aria-label={t.panel} title={t.panel} onClick={() => change({ column: true })}><PeopleIcon /></button>
             <button type="button" aria-label={padShown ? t.hidePad : t.showPad} title={padShown ? t.hidePad : t.showPad} onClick={() => setPadShown(!padShown)}><PadIcon /></button>
-            <Quick locale={locale} settings={settings} realSpeed={realSpeed} onChange={change} />
+            <Quick locale={locale} settings={settings} realSpeed={realSpeed} opened={resolution} detail={!stick /* la 3DS, la única con joystick */} onChange={change} />
             {other && (
               <button type="button" aria-label={together ? t.apart : t.together} title={together ? t.apart : t.together} onClick={() => join(!together)}>
                 {together ? <TwoScreensIcon /> : <OneScreenIcon />}
