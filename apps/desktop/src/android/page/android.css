@@ -700,14 +700,22 @@ button:not(:disabled):active {
 }
 
 @supports not (aspect-ratio: 1) {
-  .game-cover::before {
-    content: '';
-    grid-area: 1 / 1;
-    padding-top: 100%;
+  .shelf .game-cover {
+    height: 112px;
   }
 
-  .game-cover canvas {
-    grid-area: 1 / 1;
+  .home-cover .game-cover {
+    height: clamp(0px, 100vw - 640px, 400px);
+  }
+
+  @media (max-height: 560px) {
+    .shelf .game-cover {
+      height: 88px;
+    }
+
+    .home-cover .game-cover {
+      height: clamp(0px, 100vw - 640px, 100vh - 280px);
+    }
   }
 }
 
