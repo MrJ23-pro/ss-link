@@ -8,9 +8,9 @@ export function stylus(target: Window): void {
   let finger: number | null = null;
   const onPointer = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') return;
-    const at = e.target as Element;
+    const at = e.target as Element; // sin `instanceof`: en la segunda pantalla, los elementos son de otra ventana
     if (e.type === 'pointerdown') {
-      if (finger !== null || !(at instanceof HTMLCanvasElement) || !at.closest('#game')) return;
+      if (finger !== null || !(at.tagName === 'CANVAS') || !at.closest('#game')) return;
       finger = e.pointerId;
     }
     if (e.pointerId !== finger) return;

@@ -94,6 +94,19 @@ describe('pantalla táctil con el ratón', () => {
     expect(input.state.pointer.pressed).toBe(false);
   });
 
+  test('un lienzo en otra ventana (el segundo aparato de una consola de dos pantallas) se arrastra y se suelta en la suya', () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    const far = frame.contentDocument!.body.appendChild(frame.contentDocument!.createElement('canvas'));
+    far.getBoundingClientRect = canvas.getBoundingClientRect;
+    input.touch(far, TOUCH, FRAME);
+    mouse('mousedown', 356, 242, far);
+    expect(input.state.pointer.pressed).toBe(true);
+    mouse('mousemove', 100, 50, frame.contentWindow!);
+    expect(pixel()).toEqual([0, 192]);
+    mouse('mouseup', 100, 50, frame.contentWindow!);
+    expect(input.state.pointer.pressed).toBe(false);
+  });
+
   test('al quitar el lienzo (otra ROM) deja de escucharlo y se levanta el lápiz', () => {
     const other = new Input(window, (s) => changes.push(s));
     const touch = other.touch(canvas, TOUCH, FRAME);

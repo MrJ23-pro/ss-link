@@ -348,6 +348,52 @@ main:not(.home) #side.collapsed {
   }
 }
 
+/* Con dos pantallas (second-screen.ts): cada una de la DS llena la suya, y los iconos van en las franjas de los lados. */
+.two-screens main:not(.home) {
+  padding: 0;
+  background: #000;
+}
+
+.two-screens main:not(.home) > :first-child {
+  grid-row: 1 / 3;
+}
+
+.two-screens main:not(.home) .toolbar {
+  position: fixed;
+  z-index: 16;
+  top: 0;
+  right: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 48px;
+  height: auto;
+  padding: 4px 4px 0 0;
+}
+
+.two-screens #phone-bar {
+  flex-direction: column;
+  align-items: flex-start;
+  width: 84px;
+}
+
+.two-screens #phone-bar button {
+  height: auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  line-height: 1.2;
+}
+
+/* La ventana de la segunda pantalla (second.html). */
+.second body {
+  padding: 0;
+  background: #000;
+}
+
+.second #game {
+  position: fixed;
+  inset: 0;
+}
+
 /* Un WebView sin actualizar no coloca una cosa junto a otra (`anchor`), ni entiende `:has`. */
 @supports not (top: anchor(bottom)) {
   .mon-card,

@@ -13,6 +13,7 @@ Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en 
 - **Los `MessagePort` de Electron son WebSockets en `127.0.0.1`**, con una clave nueva en cada arranque: sin ella, otra app del teléfono podría usarlos. La conexión con la sala sigue en la página (ADR 0013).
 - **El núcleo es el oficial de melonDS DS para Android**, no el nuestro (ADR 0032), que solo se compila para Windows. Koffi es el suyo para Android.
 - **Los botones en pantalla son un mando más** para la ventana (`navigator.getGamepads`).
+- **En una consola de dos pantallas** (la AYN Thor), la táctil de la DS va en la otra: la página abre una ventana con `window.open`, `MainActivity` la pone en una `Presentation` sobre esa pantalla y la página dibuja en ella directamente. Solo con un juego en marcha. Si no hay otra pantalla o Android no deja usarla, las dos van en una, como en un teléfono. La app va siempre en la principal, porque Android no deja poner ahí una `Presentation`.
 - **En segundo plano se guarda y se para**: Android puede cerrar la app sin avisar.
 - La 3DS no está: su núcleo dibuja con Vulkan sin ventana y pide más potencia.
 - **Vive en `apps/desktop`**, no en un paquete suyo: usa medio escritorio, y un paquete no puede importar archivos de otro (ADR 0003).
@@ -23,6 +24,7 @@ Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en 
 - **Un núcleo en WebAssembly dentro del WebView**: sin JIT, un teléfono no llega a la velocidad de la DS, y habría que cambiar cómo los motores leen y escriben la memoria.
 - **Mandar la imagen desde el ordenador al teléfono**: obliga a tener el ordenador encendido y añade retraso.
 - **Un paquete `apps/android`**: obligaba a sacar antes lo común a otro, moviendo medio escritorio sin que cambie nada para quien juega.
+- **Otra página completa en la segunda pantalla**, con su conexión al motor: habría que repartir las imágenes y juntar el toque de una con los botones de la otra. Con `window.open` las dos son del mismo programa y no hay nada que mandar.
 - **Capacitor o React Native**: solo resuelven el WebView, que es la parte fácil.
 
 ## Consecuencias

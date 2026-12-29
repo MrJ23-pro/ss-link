@@ -32,6 +32,7 @@ await Promise.all([
   build({ ...node, entryPoints: ['node/main.ts'], outfile: join(out, 'main.js') }),
   build({ ...node, entryPoints: ['node/engine.ts'], outfile: join(out, 'engine.js') }),
   build({ ...page, entryPoints: ['page/main.tsx'], outfile: join(out, 'www/renderer.js') }),
+  build({ ...page, entryPoints: ['page/second.ts'], outfile: join(out, 'www/second.js') }),
   build({ ...page, entryPoints: ['page/guard.ts'], outfile: join(out, 'www/guard.js') }),
   build({ ...page, entryPoints: [join(desktop, 'src/renderer/speakers.ts')], outfile: join(out, 'www/speakers.js') }),
 ]);
@@ -42,7 +43,6 @@ for (const file of ['main.js', 'engine.js']) {
 }
 
 writeFileSync(join(out, 'www/style.css'), forOldWebView(readFileSync(join(desktop, 'src/renderer/style.css'), 'utf8')));
-copyFileSync(join(desktop, 'src/android/page/android.css'), join(out, 'www/android.css'));
-copyFileSync(join(desktop, 'src/android/page/index.html'), join(out, 'www/index.html'));
+for (const file of ['android.css', 'index.html', 'second.html']) copyFileSync(join(desktop, 'src/android/page', file), join(out, 'www', file));
 const { resolve } = createRequire(join(desktop, 'package.json'));
 for (const file of FONTS) copyFileSync(resolve(`${FONT_PACKAGE}/files/${file}`), join(out, 'www', file));

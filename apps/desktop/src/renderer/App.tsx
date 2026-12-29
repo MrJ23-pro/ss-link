@@ -66,6 +66,8 @@ export interface AppExtras {
   render(ui: { playing: boolean; column: boolean; setColumn(on: boolean): void }): ReactNode;
   /** Al cambiar, la portada vuelve a leer la biblioteca. */
   homeKey: number;
+  /** La ventana que enseña la pantalla táctil de la consola, si hay otra pantalla para ella (ADR 0080). */
+  touchWindow?: Window | null;
 }
 
 export function App({ extras }: { extras?: AppExtras } = {}) {
@@ -255,7 +257,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
     if (!input || !session || !canvas) return;
     const touch = input.touch(canvas, session.screens[i], frameSize(session.screens));
     return () => touch.dispose();
-  }, [input, session?.screens]);
+  }, [input, session?.screens, extras?.touchWindow]);
 
   useEffect(() => input?.setStick(!!session?.stick), [input, session?.stick]);
 
@@ -460,6 +462,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
             box={game}
             canvases={canvases}
             filtered={filtered}
+            touchWindow={extras?.touchWindow}
             over={overGame}
           />
         )}
@@ -471,7 +474,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
           settings={settings}
           onChange={change}
           realSpeed={realSpeed}
-          twoScreens={session?.screens.length !== 1}
+          twoScreens={session?.screens.length !== 1 && !extras?.touchWindow}
           onFullscreen={() => void game.current?.requestFullscreen()}
           focusGame={() => game.current?.focus()}
           states={session?.states ?? null}

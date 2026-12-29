@@ -190,7 +190,8 @@ class Painter {
 
   private draw(gl: WebGL2RenderingContext, image: ImageData, { x, y, width, height }: ScreenArea, scale: number, filter: ShaderFilter): void {
     const { canvas } = this;
-    const shown = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.max(1, Math.round(n * window.devicePixelRatio)));
+    const density = (canvas.ownerDocument.defaultView ?? window).devicePixelRatio; // cada ventana, la de su pantalla
+    const shown = [canvas.clientWidth, canvas.clientHeight].map((n) => Math.max(1, Math.round(n * density)));
     if (canvas.width !== shown[0]) canvas.width = shown[0]; // ponerlo, aunque sea igual, borra el lienzo
     if (canvas.height !== shown[1]) canvas.height = shown[1];
     gl.viewport(0, 0, shown[0], shown[1]);

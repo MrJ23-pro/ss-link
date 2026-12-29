@@ -9,13 +9,42 @@ import { texts } from '../texts';
 import { connect, type AndroidApi } from './connection';
 import { VirtualPad } from './pad';
 import { Saves } from './Saves';
+import { SecondScreen } from './second-screen';
 import { stylus } from './stylus';
 import { TouchControls } from './TouchControls';
 
 const pad = new VirtualPad();
 const gamepads = navigator.getGamepads?.bind(navigator) ?? (() => []);
-navigator.getGamepads = () => [...gamepads(), pad.read()] as Gamepad[];
+/** Tras tocar la segunda pantalla, el foco es de su ventana, y los botones de la consola pueden llegarle solo a ella. */
+const physical = () => {
+  const there = touchWindow && !document.hasFocus() ? touchWindow.navigator.getGamepads() : [];
+  return there.some(Boolean) ? there : gamepads();
+};
+navigator.getGamepads = () => [...physical(), pad.read()] as Gamepad[];
 stylus(window);
+
+/** La ventana de la segunda pantalla, si la hay. */
+let touchWindow: Window | null = null;
+let showTouch: (where: Window | null) => void = () => {};
+const second = new SecondScreen<Window>({
+  has: () => window.SslinkAndroid.hasSecondScreen?.() ?? false,
+  open: () => window.open('second.html', 'second'),
+  changed: (where) => {
+    touchWindow = where;
+    document.documentElement.classList.toggle('two-screens', where !== null);
+    showTouch(where);
+  },
+});
+window.sslinkScreens = () => second.update();
+window.sslinkSecondReady = (where) => {
+  stylus(where);
+  second.ready(where);
+};
+/** Sin deshacer nada al quitarlo: un diálogo lo quita, y el juego sigue. */
+function Playing({ on }: { on: boolean }) {
+  useEffect(() => second.want(on), [on]);
+  return null;
+}
 
 // En un teléfono la columna tapa el juego: la primera vez, cerrada.
 if (window.localStorage.getItem('sslink.player') === null) saveSettings(window.localStorage, { ...loadSettings(window.localStorage), column: false });
@@ -32,7 +61,11 @@ const PORTRAIT = window.matchMedia('(orientation: portrait)');
 
 function Phone({ android }: { android: AndroidApi }) {
   const [portrait, setPortrait] = useState(PORTRAIT.matches);
-  const [padShown, setPadShown] = useState(true);
+  const [touch, setTouch] = useState<Window | null>(null);
+  showTouch = setTouch;
+  /** Lo que ha elegido el jugador. Sin elegir, con dos pantallas no hacen falta: quien las tiene lleva botones de verdad. */
+  const [padChosen, setPadShown] = useState<boolean | null>(null);
+  const padShown = padChosen ?? !touch;
   const [question, setQuestion] = useState<Question | null>(null);
   const [savesOpen, setSavesOpen] = useState(false);
   /** Cambia para volver a montar la portada: tras importar una partida, su fecha es otra. */
@@ -55,6 +88,7 @@ function Phone({ android }: { android: AndroidApi }) {
     arrange: (a) => ({ ...a, direction: portrait ? 'stacked' : 'side' }),
     render: ({ playing, column, setColumn }) => (
       <>
+        <Playing on={playing} />
         {playing && column && <div className="scrim" onClick={() => setColumn(false)} />}
         {playing && !column && padShown && <TouchControls pad={pad} />}
         {playing && !column && (
@@ -87,6 +121,7 @@ function Phone({ android }: { android: AndroidApi }) {
       </>
     ),
     homeKey: round,
+    touchWindow: touch,
   };
   return <App extras={extras} />;
 }
