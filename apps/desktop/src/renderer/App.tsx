@@ -1,6 +1,6 @@
 import { RoomClient } from '@ss-link/adapter-network-websocket';
 import type { PlacedScreen } from '@ss-link/core';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { SPEEDS, WIDE_RATIOS, type FromEngine } from '../engine/protocol';
 import type { SslinkApi } from '../preload/preload';
@@ -33,7 +33,7 @@ import { RoomCard } from './RoomCard';
 import { RoomChat } from './room-chat';
 import { linkRoomToEngine } from './room-link';
 import { frameSize, paintScreens, showFrame } from './screen';
-import { mainScreen, swap } from './screen-layout';
+import { mainScreen, swap, type Arrangement } from './screen-layout';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { romError } from './rom-error';
 import { Selector } from './Selector';
@@ -58,7 +58,17 @@ const FEATURES = [...new Set([...[featureUis, IN_SETTINGS, IN_HERE, OVER_GAME].f
 /** Los amigos en el mapa: los emotes de las teclas 1 a 8 y el motivo de su aviso son suyos (ADR 0048). */
 const FRIENDS_ON_MAP = 'friends-on-map';
 
-export function App() {
+/** Lo que añade quien monta la ventana en otro sitio que el escritorio (src/android). */
+export interface AppExtras {
+  /** Cómo se colocan las pantallas, a partir de lo elegido. */
+  arrange(chosen: Arrangement): Arrangement;
+  /** Lo que va encima de la app. */
+  render(ui: { playing: boolean; column: boolean; setColumn(on: boolean): void }): ReactNode;
+  /** Al cambiar, la portada vuelve a leer la biblioteca. */
+  homeKey: number;
+}
+
+export function App({ extras }: { extras?: AppExtras } = {}) {
   const [language, setLanguage] = useState(window.sslink.language);
   const { locale } = language;
   const t = texts[locale];
@@ -436,11 +446,11 @@ export function App() {
         </p>
       )}
       <main inert={modal} className={home ? 'home' : settings.column ? undefined : 'no-column'}>
-        {home ? <Selector locale={locale} api={window.sslink.library} play={load} /> : (
+        {home ? <Selector key={extras?.homeKey} locale={locale} api={window.sslink.library} play={load} /> : (
           <GameView
             screens={session?.screens ?? []}
             status={status}
-            arrangement={settings}
+            arrangement={extras ? extras.arrange(settings) : settings}
             size={settings.size}
             wide={session?.canWiden && settings.wide ? WIDE_RATIOS[settings.wide] : null}
             shownWide={shownWide}
@@ -521,6 +531,7 @@ export function App() {
           })}
         </aside>
       </main>
+      {!modal && extras?.render({ playing: session !== null, column: settings.column, setColumn: (column) => change({ column }) })}
       {changing && (
         <div className="modal-backdrop">
           <div className="modal" role="dialog" aria-modal="true" aria-label={t.changeGame.label}

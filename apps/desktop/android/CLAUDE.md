@@ -1,0 +1,17 @@
+# La app de Android
+
+Otro envoltorio para el motor y la ventana del escritorio (ADR 0080). Solo juegos de DS. El código está en `../src/android/` y sus tests en `../test/android/`; aquí, lo que compila el APK.
+
+- `native/`: la parte de Java. `MainActivity` es la pantalla (WebView, elegir y guardar archivos) y `NodeProcess` arranca Node, le pasa las rutas en variables `SSLINK_*` y espera la línea `SSLINK_READY <dirección>`. Node vive mientras tenga abierta su entrada.
+- `src/android/node/`: `main.ts` hace lo que `main.ts` en el escritorio y sirve la página; `engine.ts` es el motor, uno por ROM. Los dos empiezan por `compat.ts`: es un Node 18 **sin ICU** (sin `Intl`, sin `\p{…}`, sin `crypto` global, sin `toSorted`…). `build.mjs` cambia las `\p{…}` y falla si no puede.
+- `src/android/page/`: la página. `connection.ts` pone `window.sslink`, el del preload del escritorio; `pad.ts` y `TouchControls.tsx`, los botones; `stylus.ts`, el dedo en la pantalla táctil; `android.css` va encima de `style.css`.
+- `src/android/wire.ts`: cómo viajan los mensajes por los WebSockets locales. Admite lo que admite un `MessagePort`.
+- Las ROMs elegidas se copian a la carpeta de la app (`imports.ts`); las que no usa la biblioteca se borran al arrancar.
+
+## El APK
+
+`pnpm --filter @ss-link/desktop apk` con `ANDROID_HOME` (SDK 35 y NDK), JDK 17 o posterior y Gradle 8.13 o posterior. Las bibliotecas se descargan con su huella (`natives.mjs`). **Fírmalo siempre con la misma clave** (`SSLINK_KEYSTORE`, `SSLINK_KEYSTORE_PASSWORD`): con otra, Android obliga a desinstalar la app, y con ella se van las partidas. La clave no se versiona. Sube `version` en `version.json` en cada APK que repartas.
+
+## Probar sin teléfono
+
+`pnpm --filter @ss-link/desktop android` deja en `android/dist/node` lo que ejecuta Node, y también arranca en Linux: necesita las variables `SSLINK_*` de `NodeProcess.launch`, el núcleo de Linux en `SSLINK_CORES` (`melondsds_libretro.so`), el `koffi.node` de Linux y un `window.SslinkAndroid` de mentira en el navegador. Pásalo con Node 18, que es lo que hay en el teléfono.

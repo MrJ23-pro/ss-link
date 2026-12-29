@@ -72,6 +72,19 @@ describe('EngineHost', () => {
     expect(emulator.written[0]).toEqual(Uint8Array.of(7, 7, 7));
   });
 
+  test('al pasar a segundo plano, lo guardado va al disco sin esperar; sin juego o ya parado, nada', async () => {
+    const { host, emulator, storage } = setup();
+    await host.saveNow();
+    await host.handle({ t: 'load', romPath: PATH });
+    emulator.save[0] = 5;
+    await host.saveNow();
+    expect(storage.data.get('saves/juego.sav')?.[0]).toBe(5);
+    await host.stop();
+    emulator.save[0] = 6;
+    await host.saveNow();
+    expect(storage.data.get('saves/juego.sav')?.[0]).toBe(5);
+  });
+
   test('si la consola no cambia nada en la ROM, no se lee entera: el emulador abre el archivo', async () => {
     const s = setup({ system: { soundPacing: undefined } });
     await s.host.handle({ t: 'load', romPath: PATH });
