@@ -36,6 +36,44 @@ export function msvcrtZone(): ZoneOfTheCore {
   };
 }
 
+/** La zona POSIX que está `secondsWest` segundos al oeste de Greenwich, sin horario de verano. */
+export function posixTz(secondsWest: number): string {
+  const s = Math.abs(secondsWest);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `SSL${secondsWest < 0 ? '-' : ''}${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+
+/**
+ * Fuera de Windows (Linux y Android) hay una sola biblioteca de C, y la zona se le cambia con la variable `TZ` y `tzset`.
+ * Se escribe con `setenv`, no con `process.env`: Node avisaría a JavaScript y cambiaría también la hora de la app.
+ */
+export function posixZone(): ZoneOfTheCore {
+  const lib = koffi.load(null);
+  const get = lib.func('const char *getenv(const char *name)');
+  const put = lib.func('int setenv(const char *name, const char *value, int overwrite)');
+  const drop = lib.func('int unsetenv(const char *name)');
+  const reload = lib.func('void tzset()');
+  /** La de antes de cambiarla; null si no había ninguna. */
+  let original: { tz: string | null } | null = null;
+  const write = (tz: string | null) => {
+    if (tz === null) drop('TZ');
+    else put('TZ', tz, 1);
+    reload();
+  };
+  return {
+    set(secondsWest) {
+      original ??= { tz: get('TZ') };
+      write(posixTz(secondsWest));
+    },
+    restore() {
+      if (original) write(original.tz);
+    },
+  };
+}
+
+/** La zona de la biblioteca de C que usa el núcleo en este sistema. */
+export const coreZone = (platform: NodeJS.Platform = process.platform): ZoneOfTheCore => (platform === 'win32' ? msvcrtZone() : posixZone());
+
 /** La hora de la consola, a partir de la del PC (ADR 0026). Cada núcleo la recibe a su manera. */
 export interface ConsoleClock {
   /** De 0 a 23, o null para seguir al PC. Se aplica en el siguiente `update`. */

@@ -706,6 +706,11 @@ export class EngineHost {
     return true;
   }
 
+  /** Lleva ya al disco lo que el juego haya guardado, sin esperar al guardado periódico: lo pide Android al pasar a segundo plano. */
+  async saveNow(): Promise<void> {
+    if (this.session && !this.stopped) await this.flushSave();
+  }
+
   /** Encola un guardado; las escrituras van de una en una y en orden. */
   private flushSave(): Promise<void> {
     const run = this.saving.then(() => this.writeSave());

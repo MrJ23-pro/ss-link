@@ -1,3 +1,4 @@
+import { coreFileName } from './core-file';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,8 +9,8 @@ import { coreFile, openEmulator } from './cores';
 const CORES = join(__dirname, '..', '..', '..', '..', 'cores');
 
 test('cada consola tiene su núcleo, y sin uno se dice', () => {
-  expect(coreFile('nds')).toBe('melondsds_libretro.dll');
-  expect(coreFile('3ds')).toBe('azahar_libretro.dll');
+  expect(coreFile('nds')).toBe(coreFileName('melondsds_libretro'));
+  expect(coreFile('3ds')).toBe(coreFileName('azahar_libretro'));
   expect(() => coreFile('gba')).toThrow(/gba/);
   expect(() => coreFile('toString')).toThrow(/toString/);
 });

@@ -1,0 +1,56 @@
+// La parte nativa de la app: una sola pantalla en Java. Lo demás lo prepara `pnpm --filter @ss-link/desktop apk`.
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def pkg = new groovy.json.JsonSlurper().parse(file('../../version.json'))
+def (major, minor, patch) = pkg.version.tokenize('.')*.toInteger()
+def dist = file('../../dist')
+def signing = System.getenv('SSLINK_KEYSTORE')
+// Dentro de `dist`, que ya se saltan git y ESLint.
+layout.buildDirectory = new File(dist, 'gradle')
+
+android {
+    namespace 'io.github.sslink.android'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.sslink.android'
+        minSdk 26
+        // Con más, Android cambia el botón atrás y no deja fijar la orientación; no hace falta para instalar el APK a mano.
+        targetSdk 35
+        versionCode major * 10000 + minor * 100 + patch
+        versionName pkg.version
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+    }
+    sourceSets.main {
+        assets.srcDirs = [new File(dist, 'assets')]
+        jniLibs.srcDirs = [new File(dist, 'jniLibs')]
+    }
+    // Node es un ejecutable, y Android solo deja ejecutar lo que ha descomprimido él en la carpeta de bibliotecas.
+    packagingOptions.jniLibs {
+        useLegacyPackaging true
+        keepDebugSymbols += '**/*.so'
+    }
+    if (signing) {
+        signingConfigs {
+            own {
+                storeFile file(signing)
+                storePassword System.getenv('SSLINK_KEYSTORE_PASSWORD')
+                keyAlias 'ss-link'
+                keyPassword System.getenv('SSLINK_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes.release {
+        minifyEnabled false
+        signingConfig signing ? signingConfigs.own : signingConfigs.debug
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint.checkReleaseBuilds false
+}

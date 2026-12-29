@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El de apps/site/src/icon.svg, dentro de la zona que ningún teléfono recorta. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:fillColor="#f0c25a" android:pathData="M9,9h9v9H9z" />
+    <path android:fillColor="#a9c3f5" android:pathData="M14,14h9v9H14z" />
+</vector>

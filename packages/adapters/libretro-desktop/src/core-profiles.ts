@@ -1,7 +1,8 @@
 import type { MemoryRegion } from '@ss-link/core';
 import { azaharMemory } from './azahar-memory';
 import { AzaharSave } from './azahar-save';
-import { AzaharClock, type ConsoleClock, CoreClock, msvcrtZone, SYNCED_CLOCK } from './core-clock';
+import { coreFileName } from './core-file';
+import { AzaharClock, type ConsoleClock, CoreClock, coreZone, SYNCED_CLOCK } from './core-clock';
 import { BlockMemory, type GameMemory, MappedMemory } from './game-memory';
 import { CartridgeSave, type GameSave } from './game-save';
 import type { LibretroCore } from './libretro';
@@ -22,17 +23,17 @@ export interface CoreProfile {
 }
 
 export const MELONDS: CoreProfile = {
-  file: 'melondsds_libretro.dll',
+  file: coreFileName('melondsds_libretro'),
   options: (resolution) => ({ ...SYNCED_CLOCK, ...(resolution === 1 ? {} : { melonds_render_mode: 'compute', melonds_opengl_resolution: String(resolution) }) }),
   hiddenGl: true,
-  clock: () => new CoreClock(msvcrtZone()),
+  clock: () => new CoreClock(coreZone()),
   memory: (core, region) => new BlockMemory(core, region),
   save: (core) => new CartridgeSave(core),
 };
 
 /** Abre Vulkan por su cuenta, sin ventana (ADR 0073). */
 export const AZAHAR: CoreProfile = {
-  file: 'azahar_libretro.dll',
+  file: coreFileName('azahar_libretro'),
   options: (resolution) => ({ citra_graphics_api: 'Vulkan', citra_resolution_factor: String(resolution) }),
   hiddenGl: false,
   clock: (core) => new AzaharClock(core.func('bool sslink_set_clock(uint64_t milliseconds)')),

@@ -60,6 +60,7 @@ function windowsCpuSets(): CpuSets {
  * repartido, o 0 si no se ha cambiado nada. Nunca falla: sin esto, el juego funciona igual, pero menos estable.
  */
 export function separateCoreThreads(open: () => CpuSets = windowsCpuSets): number {
+  if (open === windowsCpuSets && process.platform !== 'win32') return 0; // los demás sistemas los reparten solos
   try {
     const cpu = open();
     const ids = oneSetPerCore(cpu.list());

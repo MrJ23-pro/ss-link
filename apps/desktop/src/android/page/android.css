@@ -1,0 +1,347 @@
+/* Lo que cambia en un teléfono, encima de style.css. Los sitios seguros (`env(safe-area-…)`) son la cámara y los gestos. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  height: 100dvh;
+}
+
+/* Una sola columna: los iconos arriba y el juego debajo. */
+main:not(.home),
+main.no-column {
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 4px;
+  padding: 0;
+}
+
+main:not(.home) > :first-child {
+  grid-row: 2;
+}
+
+main:not(.home) .toolbar,
+.no-column .toolbar {
+  grid-row: 1;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  width: auto;
+  height: 44px;
+  padding-right: 4px;
+}
+
+.no-column .options > button {
+  flex-direction: row;
+  width: auto;
+  height: 36px;
+  padding: 0 9px;
+}
+
+/* Aquí la app ya va a pantalla completa, y la columna la abre la barra de abajo. */
+.toolbar > button:last-of-type:not(:first-child),
+.no-column .toolbar > button:first-child {
+  display: none;
+}
+
+.popover,
+.no-column .popover {
+  position: fixed;
+  z-index: 40;
+  top: calc(env(safe-area-inset-top) + 48px);
+  right: 8px;
+  bottom: 8px;
+  width: min(340px, 100vw - 16px);
+}
+
+#game {
+  touch-action: none;
+}
+
+/* La columna, como un cajón a la derecha. */
+main:not(.home) #side:not(.collapsed) {
+  position: fixed;
+  z-index: 30;
+  top: env(safe-area-inset-top);
+  right: env(safe-area-inset-right);
+  bottom: env(safe-area-inset-bottom);
+  width: min(360px, 88vw);
+  padding: 8px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+
+main:not(.home) #side.collapsed {
+  position: fixed;
+}
+
+.scrim {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: #00000080;
+}
+
+/* Encima del cajón y de los botones. */
+.modal-backdrop {
+  z-index: 50;
+}
+
+.modal {
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+
+.home-page {
+  overflow: auto;
+}
+
+#open-saves {
+  position: fixed;
+  z-index: 5;
+  right: calc(env(safe-area-inset-right) + 12px);
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.save-row strong {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
+#phone-bar {
+  position: fixed;
+  z-index: 15;
+  top: calc(env(safe-area-inset-top) + 4px);
+  left: calc(env(safe-area-inset-left) + 6px);
+  display: flex;
+  gap: 6px;
+}
+
+#phone-bar button {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* Los botones de la DS. El contenedor no recibe toques: debajo está la pantalla táctil. */
+#pad {
+  position: fixed;
+  z-index: 10;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  pointer-events: none;
+  --key: clamp(130px, 38vmin, 176px);
+  font-weight: 800;
+}
+
+#pad > div {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#pad .key,
+#pad i {
+  display: grid;
+  place-items: center;
+  background: #8fa3bd40;
+  border: 1px solid #ffffff30;
+  color: var(--text);
+  font-style: normal;
+}
+
+#pad .on {
+  background: #a9caffb0;
+  color: #16243a;
+}
+
+#pad .cross,
+#pad .face {
+  width: var(--key);
+  height: var(--key);
+  bottom: 64px;
+}
+
+#pad .cross {
+  left: 10px;
+}
+
+#pad .face {
+  right: 10px;
+}
+
+#pad i {
+  position: absolute;
+  width: 34%;
+  height: 34%;
+}
+
+#pad .cross i {
+  border-radius: 10px;
+}
+
+/* Las flechas: una sola forma, girada. */
+#pad .cross i::before {
+  content: '';
+  width: 14px;
+  height: 11px;
+  background: currentcolor;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+#pad .right::before {
+  rotate: 90deg;
+}
+
+#pad .down::before {
+  rotate: 180deg;
+}
+
+#pad .left::before {
+  rotate: 270deg;
+}
+
+#pad .up,
+#pad .face-x {
+  top: 0;
+  left: 33%;
+}
+
+#pad .down,
+#pad .face-b {
+  bottom: 0;
+  left: 33%;
+}
+
+#pad .left,
+#pad .face-y {
+  left: 0;
+  top: 33%;
+}
+
+#pad .right,
+#pad .face-a {
+  right: 0;
+  top: 33%;
+}
+
+#pad .face i {
+  border-radius: 50%;
+  font-size: 18px;
+}
+
+#pad .key {
+  bottom: 10px;
+  width: 84px;
+  height: 40px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+#pad .key-select {
+  right: calc(50% + 6px);
+}
+
+#pad .key-start {
+  left: calc(50% + 6px);
+}
+
+#pad .key-l {
+  left: 10px;
+}
+
+#pad .key-r {
+  right: 10px;
+}
+
+/* De pie: el juego arriba y los botones debajo, sin taparlo. */
+@media (orientation: portrait) {
+  main:not(.home):has(#game) {
+    padding-bottom: calc(clamp(130px, 38vmin, 176px) + 76px);
+  }
+}
+
+/* Tumbado: los botones, a los lados. */
+@media (orientation: landscape) {
+  main:not(.home) {
+    padding: 0 132px;
+  }
+
+  main:not(.home) .toolbar {
+    position: fixed;
+    z-index: 16;
+    top: env(safe-area-inset-top);
+    right: env(safe-area-inset-right);
+  }
+
+  main:not(.home) > :first-child {
+    grid-row: 1 / 3;
+  }
+
+  #pad {
+    --key: 128px;
+  }
+
+  #pad .cross,
+  #pad .face {
+    bottom: 76px;
+  }
+
+  #pad .cross {
+    left: 2px;
+  }
+
+  #pad .face {
+    right: 2px;
+  }
+
+  #pad .key {
+    width: 58px;
+    height: 38px;
+    font-size: 10px;
+  }
+
+  #pad .key-l,
+  #pad .key-r {
+    bottom: 212px;
+    width: 124px;
+  }
+
+  #pad .key-l {
+    left: 4px;
+  }
+
+  #pad .key-r {
+    right: 4px;
+  }
+
+  #pad .key-select {
+    right: auto;
+    left: 36px;
+  }
+
+  #pad .key-start {
+    left: auto;
+    right: 36px;
+  }
+}

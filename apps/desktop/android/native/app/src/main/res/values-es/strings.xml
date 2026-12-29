@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="starting">Arrancando…</string>
+    <string name="failed">ss-link se ha cerrado. Vuelve a abrir la app; si sigue pasando, manda esto a quien te la dio:</string>
+</resources>

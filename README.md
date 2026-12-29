@@ -84,7 +84,7 @@ packages/
   features/instant-text/     game messages shown at once instead of letter by letter
   features/rematch/          battle Trainers and Gym Leaders you have already beaten again
   adapters/                  libretro-desktop, storage-fs, ui-bridge-electron, network-websocket (rooms)
-apps/desktop/                the Electron app (composition root: src/plugins.ts)
+apps/desktop/                the Electron app (composition root: src/plugins.ts); android/ builds the Android app from the same code
 apps/rooms-server/           rooms server: Cloudflare (Workers + Durable Objects) and local Node
 apps/site/                   the public website: one static page, no framework
 tools/                       layer rules, harness gate, pinned core, next release number, ADRs, two copies of the app for multiplayer testing, memory research
