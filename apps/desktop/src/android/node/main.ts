@@ -7,7 +7,6 @@ import type { RequestListener } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { FsStorage } from '@ss-link/adapter-storage-fs';
 import type { WebSocket } from 'ws';
-import { version } from '../../../package.json'; // la que se dice en la sala: la del ordenador, que es el mismo código
 import rooms from '../../../rooms.json';
 import { contentSecurityPolicy } from '../../build/csp';
 import type { EngineConfig } from '../../engine/process';
@@ -26,6 +25,7 @@ import { decode, encode } from '../wire';
 import { importSave, keepRom, pickedFile, pruneRoms, readSave } from './imports';
 import { plugins } from './plugins';
 import { listenLocal, requestUrl } from './socket';
+import { roomVersion } from './version';
 
 const env = (name: string): string => {
   const value = process.env[name];
@@ -141,7 +141,7 @@ async function saveOf(id: unknown): Promise<string> {
 }
 
 const calls: Record<string, (...args: never[]) => unknown> = {
-  'app-info': () => ({ version, roomsUrl, joinRoom: null, speed: null }),
+  'app-info': () => ({ version: roomVersion, roomsUrl, joinRoom: null, speed: null }),
   'set-language': (choice: unknown) => language.choose(choice),
   cover: (id: string) => {
     const game = allGames.find((g) => g.id === id);
