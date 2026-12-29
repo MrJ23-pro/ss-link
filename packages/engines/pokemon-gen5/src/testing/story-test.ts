@@ -50,7 +50,7 @@ const NOWHERE = 0;
 
 function storyChecks(emu: Emulator & Memory, version: ReturnType<typeof versionOf>) {
   const save = saveAt(emu.read('main')!, version);
-  const field = fieldOf(emu, version.gamePointer);
+  const field = fieldOf(emu, version);
   if (save === null || !field) throw new Error('No encuentro la partida ni el mapa en marcha');
   const view = () => emu.read('main')!;
   const half = (at: number, value: number) => emu.write('main', at, new Uint8Array(Uint16Array.of(value).buffer));
@@ -70,8 +70,8 @@ function storyChecks(emu: Emulator & Memory, version: ReturnType<typeof versionO
     variable,
     setFlag,
     /** Mientras carga el mapa no hay ninguno: también está ocupado. */
-    busy: () => fieldOf(emu, version.gamePointer)?.busy ?? true,
-    people: () => (fieldOf(emu, version.gamePointer)?.characters ?? []).map((c) => c.uid).filter((id) => id !== PLAYER_ID),
+    busy: () => fieldOf(emu, version)?.busy ?? true,
+    people: () => (fieldOf(emu, version)?.characters ?? []).map((c) => c.uid).filter((id) => id !== PLAYER_ID),
     /** Blanco o Negro, en ese orden. */
     edition: () => (version.gameId === 'white' ? 0 : 1),
     away(give: () => void) {
@@ -113,7 +113,7 @@ export function storyTest(engineMatch: EngineMatch) {
     outside: { map: 317, x: 787, y: 725 },
     scenes: SCENES,
     travel(emu: Emulator & Memory, to: Place) {
-      travelTo(emu, version.gamePointer, to);
+      travelTo(emu, version, to);
     },
     checks: (emu: Emulator & Memory) => storyChecks(emu, version),
     compareSaves: (without: Uint8Array, given: Uint8Array, keys: readonly string[]) => compareSaves(without, given, BOSSES.filter((b) => keys.includes(b.key))),

@@ -76,7 +76,7 @@ function setup(version = WHITE) {
   const game = new FakeMap();
   game.enter(154, 15, 5);
   const vm = interpreter(game);
-  const deps = { memory: game.memory, region: 'main', gameId: version.gameId, field: () => { const f = readField(game.memory, 'main', version.gamePointer); return typeof f === 'string' ? null : f; }, save: (): number | null => SAVE };
+  const deps = { memory: game.memory, region: 'main', gameId: version.gameId, field: () => { const f = readField(game.memory, 'main', version); return typeof f === 'string' ? null : f; }, save: (): number | null => SAVE };
   const make = (over = {}) => new GameRematch({ ...deps, ...over });
   const put = (at: number, bit: number, on = true) => (on ? (game.raw[at - 0x02000000] |= 1 << bit) : (game.raw[at - 0x02000000] &= ~(1 << bit)));
   const s = {

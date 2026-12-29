@@ -1,7 +1,8 @@
-// El mapa en marcha y sus personajes, tal como los guarda el juego. Comprobado en `IRAS` y en `IRBS`.
+// El mapa en marcha y sus personajes, tal como los guarda el juego. Comprobado en `IRAS`, `IRBS` e `IRBF`.
 import type { Memory, MemoryView } from '@ss-link/core';
 import type { Camera, Vec } from '@ss-link/system-nds';
 import { program } from '../game';
+import type { GameVersion } from '../versions';
 
 const MANAGER = { size: 0x1c, max: 0x04, actors: 0x18 };
 const MAX_ACTORS = 64;
@@ -73,7 +74,7 @@ export interface Field {
 const NEAR = 1.5 * TILE;
 
 /** `none`: no hay ningún mapa en marcha. `odd`: lo hay, pero no tiene la forma que debe. */
-export function readField(memory: Memory, region: string, gamePointer: number): Field | 'none' | 'odd' {
+export function readField(memory: Memory, region: string, { gamePointer, held }: Pick<GameVersion, 'gamePointer' | 'held'>): Field | 'none' | 'odd' {
   const part = (address: number | null | undefined, length: number): MemoryView | null => (address ? memory.read(region, { address, length }) : null);
   const u32 = (address: number) => part(address, 4)?.u32(address) ?? 0;
   const vec = (view: MemoryView, at: number): Vec => [view.u32(at)! | 0, view.u32(at + 4)! | 0, view.u32(at + 8)! | 0];
@@ -130,7 +131,7 @@ export function readField(memory: Memory, region: string, gamePointer: number): 
     heap: u32(running) & 0xffff,
     event,
     eventAt,
-    held: u32(program.map.held) & 0xffff,
+    held: u32(held) & 0xffff,
     map,
     busy: event !== 0,
     offGrid: u32(u32(running + program.map.kind)) !== 0,

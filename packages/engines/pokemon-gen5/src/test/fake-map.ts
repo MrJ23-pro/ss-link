@@ -5,6 +5,7 @@ import { runThumb } from '@ss-link/system-nds/testing';
 import { program } from '../game';
 import { loadVersions } from '../versions';
 
+const VERSION = loadVersions()[0];
 const BASE = 0x02000000;
 const SIZE = 0x400000;
 const GAME = 0x0224f70c;
@@ -77,7 +78,7 @@ export class FakeMap {
   private aHeld = 0;
 
   constructor() {
-    const version = loadVersions()[0];
+    const version = VERSION;
     this.w(version.gamePointer, GAME);
     this.w(GAME + program.data, DATA);
     this.w(DATA + program.map.manager, MANAGER);
@@ -137,7 +138,7 @@ export class FakeMap {
 
   /** Alguien pulsa A. El juego busca delante, y donde no hay casillas no ve a los nuestros. */
   pressA(frames = 6): void {
-    this.w16(program.map.held, 1);
+    this.w16(VERSION.held, 1);
     this.aPressed = 2;
     this.aHeld = frames;
   }
@@ -303,7 +304,7 @@ export class FakeMap {
       if (!this.r(GAME + program.map.running)) return;
       for (const { at } of this.actors) this.run(this.r(at + 0x84), this.r(this.r(at + 0x84) + 0x14), at, [[UPDATE, (r) => this.obey(r[1])]]);
       if (this.aPressed && --this.aPressed === 0) this.lookAhead();
-      if (this.aHeld && --this.aHeld === 0) this.w16(program.map.held, 0);
+      if (this.aHeld && --this.aHeld === 0) this.w16(VERSION.held, 0);
       this.runEvent();
       // Mover un Pokémon de Surf escribe en su personaje, aunque ya no esté: el hueco puede ser de otro.
       for (const actor of this.mounts) if (!(this.r(actor) & 1) || ![3, 6].includes(this.r16(actor + 0x0c))) throw new Error('un Pokémon de Surf sin nadie encima');

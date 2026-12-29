@@ -193,7 +193,8 @@ describe('lo que no se sabe no se enseña', () => {
   });
 });
 
-test('los dos juegos dicen dónde está', () => {
-  for (const v of loadVersions()) expect(v.battlePointer, v.id).toBe(0x021f6358);
+test('cada versión dice dónde está', () => {
+  // En la francesa, lo fijo del juego va 0x40 antes que en las españolas.
+  for (const v of loadVersions()) expect(v.battlePointer, v.id).toBe(v.language === 'fr' ? 0x021f6318 : 0x021f6358);
   expect(PK5_PARTY_SIZE).toBe(220);
 });

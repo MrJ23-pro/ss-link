@@ -67,7 +67,7 @@ export function rematchTest(match: EngineMatch) {
     },
     /** Sube al jugador a la altura de quien tiene delante: el viaje puede dejarlo en otro piso. */
     sameFloor(emu: Emulator & Memory, place: RematchPlace) {
-      const field: Field | null = fieldOf(emu, version.gamePointer);
+      const field: Field | null = fieldOf(emu, version);
       const other = field?.characters.find((c) => c.x === place.x && c.z === place.y - 1);
       if (!field || !other || other.position[1] === field.player.position[1]) return;
       emu.write('main', positionAddress(field.player) + 4, new Uint8Array(Int32Array.of(other.position[1]).buffer));
