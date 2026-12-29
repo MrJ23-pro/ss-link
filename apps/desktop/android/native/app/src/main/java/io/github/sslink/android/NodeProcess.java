@@ -116,7 +116,6 @@ class NodeProcess {
         env.put("SSLINK_CORES", libs);
         env.put("SSLINK_KOFFI", libs + "/libkoffi.so");
         env.put("SSLINK_TOKEN", token());
-        env.put("SSLINK_VERSION", version().versionName);
         env.put("SSLINK_LANGUAGES", LocaleList.getDefault().toLanguageTags());
         return builder.start();
     }

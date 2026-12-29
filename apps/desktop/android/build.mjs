@@ -10,7 +10,6 @@ import { withoutUnicodeProperties } from '../src/android/build/unicode.ts';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const desktop = join(here, '..');
 const out = join(here, 'dist/node');
-const { version } = JSON.parse(readFileSync(join(here, 'version.json'), 'utf8'));
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'www'), { recursive: true });
@@ -20,7 +19,7 @@ const common = {
   minify: false,
   logLevel: 'warning',
   absWorkingDir: join(desktop, 'src/android'),
-  define: { __PRODUCT__: 'null', __POSTHOG_KEY__: 'null', __DEV_VERSION__: JSON.stringify(`${version}-android`), 'process.env.NODE_ENV': '"production"' },
+  define: { __PRODUCT__: 'null', __POSTHOG_KEY__: 'null', __DEV_VERSION__: 'null', 'process.env.NODE_ENV': '"production"' },
 };
 /** El cargador de koffi no sabe dónde están las bibliotecas de una app de Android. */
 const ownKoffi = { name: 'koffi', setup: (b) => b.onResolve({ filter: /^koffi$/ }, () => ({ path: join(desktop, 'src/android/node/koffi.ts') })) };

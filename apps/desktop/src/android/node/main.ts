@@ -7,6 +7,7 @@ import type { RequestListener } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { FsStorage } from '@ss-link/adapter-storage-fs';
 import type { WebSocket } from 'ws';
+import { version } from '../../../package.json'; // la que se dice en la sala: la del ordenador, que es el mismo código
 import rooms from '../../../rooms.json';
 import { contentSecurityPolicy } from '../../build/csp';
 import type { EngineConfig } from '../../engine/process';
@@ -24,7 +25,7 @@ import { texts } from '../texts';
 import { decode, encode } from '../wire';
 import { importSave, keepRom, pickedFile, pruneRoms, readSave } from './imports';
 import { plugins } from './plugins';
-import { listenLocal } from './socket';
+import { listenLocal, requestUrl } from './socket';
 
 const env = (name: string): string => {
   const value = process.env[name];
@@ -35,7 +36,6 @@ const env = (name: string): string => {
 const root = env('SSLINK_ROOT');
 const cores = env('SSLINK_CORES');
 const token = env('SSLINK_TOKEN');
-const version = env('SSLINK_VERSION');
 
 /**
  * El navegador guarda los ajustes por dirección, puerto incluido: con otro puerto en cada arranque se perderían. Los otros
@@ -217,7 +217,9 @@ async function open(ws: WebSocket): Promise<void> {
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2' };
 const www = join(__dirname, 'www');
 const serve: RequestListener = (req, res) => {
-  const name = new URL(req.url ?? '/', 'http://localhost').pathname.slice(1) || 'index.html';
+  const url = requestUrl(req.url);
+  if (!url) return void res.writeHead(404).end();
+  const name = url.pathname.slice(1) || 'index.html';
   const file = join(www, name);
   if (!/^[\w.-]+$/.test(name) || !existsSync(file)) return void res.writeHead(404).end();
   res.writeHead(200, {

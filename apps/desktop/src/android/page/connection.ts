@@ -1,4 +1,5 @@
 // `window.sslink` y el canal del motor, por WebSockets locales: a la ventana del escritorio le parecen los de Electron.
+import { DISCORD_URL } from '../../main/links';
 import type { SslinkApi } from '../../preload/preload';
 import type { Picked } from '../node/imports';
 import type { FromMain, ToMain } from '../protocol';
@@ -100,7 +101,7 @@ export function connect(events: ConnectionEvents): Promise<SslinkApi & { android
             // Aquí no hay actualizaciones automáticas: cada versión es un APK nuevo.
             onUpdateReady: () => {},
             openUpdateNews: async () => {},
-            openDiscord: async () => {},
+            openDiscord: async () => void (location.href = DISCORD_URL), // MainActivity lo abre en el navegador
             restartToUpdate: async () => {},
             android: { importSave: (id, picked) => call('import-save', id, picked), exportSave: (id) => call('export-save', id) },
           });

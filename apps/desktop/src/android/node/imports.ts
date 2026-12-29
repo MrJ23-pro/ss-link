@@ -56,9 +56,12 @@ export function readSave(path: string): Buffer | null {
   return isSaveSize(save.length) ? save : null;
 }
 
-/** Cambia la partida de un juego por otra. La que había se queda al lado, en `.sav.importada.bak`. */
+/** Cambia la partida de un juego por otra. La que había se queda al lado, en `.sav.importada.bak`; las siguientes, con un número: nunca se pisa una copia. */
 export async function importSave(root: string, save: string, bytes: Uint8Array, put: (key: string, data: Uint8Array) => Promise<void>): Promise<void> {
   const file = join(root, 'saves', `${save}.sav`);
-  if (existsSync(file)) copyFileSync(file, `${file}.importada.bak`);
+  const copy = (n: number) => `${file}.importada${n === 1 ? '' : n}.bak`;
+  let n = 1;
+  while (existsSync(copy(n))) n++;
+  if (existsSync(file)) copyFileSync(file, copy(n));
   await put(`saves/${save}.sav`, bytes);
 }

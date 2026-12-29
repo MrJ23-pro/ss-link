@@ -52,9 +52,11 @@ test('una partida: el .sav tal cual, el .dsv sin lo que añade DeSmuME, y nada m
   expect(readSave(put('c', 'esto no es una partida'))).toBeNull();
 });
 
-test('importar una partida deja una copia de la que había', async () => {
-  writeFileSync(join(root, 'saves/Negro.sav'), 'vieja');
-  await importSave(root, 'Negro', Buffer.from('nueva'), async (key, data) => writeFileSync(join(root, key), data));
-  expect(readFileSync(join(root, 'saves/Negro.sav'), 'utf8')).toBe('nueva');
-  expect(readFileSync(join(root, 'saves/Negro.sav.importada.bak'), 'utf8')).toBe('vieja');
+test('importar una partida deja una copia de la que había, y otra importación no la pisa', async () => {
+  writeFileSync(join(root, 'saves/Negro.sav'), 'original');
+  const bring = (data: string) => importSave(root, 'Negro', Buffer.from(data), async (key, bytes) => writeFileSync(join(root, key), bytes));
+  await bring('equivocada');
+  await bring('buena');
+  const saved = (name: string) => readFileSync(join(root, 'saves', name), 'utf8');
+  expect([saved('Negro.sav'), saved('Negro.sav.importada.bak'), saved('Negro.sav.importada2.bak')]).toEqual(['buena', 'original', 'equivocada']);
 });
