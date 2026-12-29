@@ -107,6 +107,8 @@ class NodeProcess {
         builder.directory(root).redirectErrorStream(true);
         Map<String, String> env = builder.environment();
         env.put("LD_LIBRARY_PATH", libs);
+        // Koffi usa funciones de libnode.so sin declararla, y Android solo busca en lo que carga el propio ejecutable.
+        env.put("LD_PRELOAD", "libnode.so");
         env.put("HOME", root.getPath());
         env.put("TMPDIR", app.getCacheDir().getPath());
         env.put("TZ", TimeZone.getDefault().getID());

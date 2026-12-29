@@ -80,7 +80,8 @@ const locale = () => language.locale;
 let resolution = 1;
 const supervisor = new EngineSupervisor(
   () => {
-    const child = fork(join(__dirname, 'engine.js'), [], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    // Sin su salida de error: el núcleo escribe ahí una línea por cada lectura de la memoria. Lo nuestro va por la otra (compat.ts).
+    const child = fork(join(__dirname, 'engine.js'), [], { stdio: ['ignore', 'inherit', 'ignore', 'ipc'] });
     child.on('message', (m) => {
       const { t, port } = m as { t: string; port: number };
       if (t === 'listening') send({ t: 'engine', port });

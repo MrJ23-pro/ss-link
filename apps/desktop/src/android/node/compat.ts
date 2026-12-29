@@ -2,6 +2,14 @@
 // en cada proceso. Las expresiones con `\p{…}`, que sin ICU ni se pueden leer, las cambia build.mjs.
 
 import { webcrypto } from 'node:crypto';
+import { writeSync } from 'node:fs';
+
+// El Node de Android manda sus propios avisos al registro del sistema: por aquí los ve la app, que los enseña si no arranca.
+process.on('uncaughtException', (err) => {
+  writeSync(1, `${err instanceof Error ? err.stack : String(err)}\n`);
+  process.exit(1);
+});
+console.error = console.log;
 
 if (!('crypto' in globalThis)) Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true, writable: true });
 
