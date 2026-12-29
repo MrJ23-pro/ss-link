@@ -15,22 +15,14 @@ import { TouchControls } from './TouchControls';
 
 const pad = new VirtualPad();
 const gamepads = navigator.getGamepads?.bind(navigator) ?? (() => []);
-/** Tras tocar la segunda pantalla, el foco es de su ventana, y los botones de la consola pueden llegarle solo a ella. */
-const physical = () => {
-  const there = touchWindow && !document.hasFocus() ? touchWindow.navigator.getGamepads() : [];
-  return there.some(Boolean) ? there : gamepads();
-};
-navigator.getGamepads = () => [...physical(), pad.read()] as Gamepad[];
+navigator.getGamepads = () => [...gamepads(), pad.read()] as Gamepad[];
 stylus(window);
 
-/** La ventana de la segunda pantalla, si la hay. */
-let touchWindow: Window | null = null;
 let showTouch: (where: Window | null) => void = () => {};
 const second = new SecondScreen<Window>({
   has: () => window.SslinkAndroid.hasSecondScreen?.() ?? false,
-  open: () => window.open('second.html', 'second'),
+  open: () => window.open('second.html', '_blank'),
   changed: (where) => {
-    touchWindow = where;
     document.documentElement.classList.toggle('two-screens', where !== null);
     showTouch(where);
   },

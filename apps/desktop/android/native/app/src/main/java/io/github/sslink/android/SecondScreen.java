@@ -11,9 +11,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.Display;
-import android.view.InputDevice;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -28,20 +25,8 @@ import android.webkit.WebViewClient;
  * (src/android/page/second-screen.ts). Todo en el hilo de la interfaz, menos `available`.
  */
 class SecondScreen {
-    interface Events {
-        /** Se ha puesto o quitado una pantalla, o la app ha cambiado de pantalla. */
-        void changed();
-
-        /** Un botón que ha llegado a la otra pantalla, que tiene el foco después de tocarla. */
-        boolean key(KeyEvent event);
-
-        boolean joystick(MotionEvent event);
-
-        void back();
-    }
-
     private final Activity activity;
-    private final Events events;
+    private final Runnable changed;
     private final DisplayManager displays;
     private Panel panel;
     /** La pantalla en la que está la app. */
@@ -50,12 +35,12 @@ class SecondScreen {
     private final DisplayManager.DisplayListener listener = new DisplayManager.DisplayListener() {
         @Override
         public void onDisplayAdded(int id) {
-            events.changed();
+            changed.run();
         }
 
         @Override
         public void onDisplayRemoved(int id) {
-            events.changed();
+            changed.run();
         }
 
         @Override
@@ -63,9 +48,9 @@ class SecondScreen {
         }
     };
 
-    SecondScreen(Activity activity, Events events) {
+    SecondScreen(Activity activity, Runnable changed) {
         this.activity = activity;
-        this.events = events;
+        this.changed = changed;
         displays = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
         own = displayOf(activity);
         displays.registerDisplayListener(listener, new Handler(Looper.getMainLooper()));
@@ -94,7 +79,7 @@ class SecondScreen {
         if (now == own) return;
         own = now;
         close();
-        events.changed();
+        changed.run();
     }
 
     /** Un WebView en la otra pantalla para la ventana que pide la página; null si no se puede. */
@@ -153,7 +138,9 @@ class SecondScreen {
             web.setWebChromeClient(new WebChromeClient() {
                 @Override
                 public void onCloseWindow(WebView window) {
-                    if (panel == Panel.this) close();
+                    window.post(() -> { // no se puede destruir mientras avisa
+                        if (panel == Panel.this) close();
+                    });
                 }
             });
             setCancelable(false);
@@ -161,7 +148,7 @@ class SecondScreen {
             setOnDismissListener((dialog) -> {
                 if (panel != this) return;
                 close();
-                events.changed();
+                changed.run();
             });
         }
 
@@ -172,34 +159,14 @@ class SecondScreen {
             Window window = getWindow();
             if (window == null) return;
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }
-
-        @Override
-        public void onWindowFocusChanged(boolean focused) {
-            super.onWindowFocusChanged(focused);
-            if (getWindow() != null) MainActivity.fullscreen(getWindow());
+            // Sin foco: tocarla se lo quitaría a la app, y los botones de la consola y el de inicio irían a esta pantalla.
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         }
 
         @Override
         protected void onStart() {
             super.onStart();
             if (getWindow() != null) MainActivity.fullscreen(getWindow());
-        }
-
-        @Override
-        public boolean dispatchKeyEvent(KeyEvent event) {
-            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) events.back();
-                return true;
-            }
-            return events.key(event) || super.dispatchKeyEvent(event);
-        }
-
-        @Override
-        public boolean dispatchGenericMotionEvent(MotionEvent event) {
-            if (event.isFromSource(InputDevice.SOURCE_CLASS_JOYSTICK) && events.joystick(event)) return true;
-            return super.dispatchGenericMotionEvent(event);
         }
 
         void end() {

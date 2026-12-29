@@ -16,8 +16,6 @@ import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.Display;
 import android.view.Gravity;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -80,26 +78,8 @@ public class MainActivity extends Activity {
             return insets;
         });
         toMainDisplay();
-        second = new SecondScreen(this, new SecondScreen.Events() {
-            @Override
-            public void changed() {
-                if (web != null) web.evaluateJavascript("window.sslinkScreens && sslinkScreens()", null);
-            }
-
-            @Override
-            public boolean key(KeyEvent event) {
-                return web != null && web.dispatchKeyEvent(event);
-            }
-
-            @Override
-            public boolean joystick(MotionEvent event) {
-                return web != null && web.dispatchGenericMotionEvent(event);
-            }
-
-            @Override
-            public void back() {
-                onBackPressed();
-            }
+        second = new SecondScreen(this, () -> {
+            if (web != null) web.evaluateJavascript("window.sslinkScreens && sslinkScreens()", null);
         });
         message(getString(R.string.starting));
         node = new NodeProcess(this, new NodeProcess.Events() {
