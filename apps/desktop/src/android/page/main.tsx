@@ -7,7 +7,10 @@ import { App, type AppExtras } from '../../renderer/App';
 import { loadSettings, saveSettings } from '../../renderer/settings';
 import { texts } from '../texts';
 import { connect, type AndroidApi } from './connection';
+import { OneScreenIcon, PadIcon, PeopleIcon, SavesIcon, TwoScreensIcon } from './icons';
 import { VirtualPad } from './pad';
+import { Quick } from './Quick';
+import { quietWhenIdle } from './quiet';
 import { Saves } from './Saves';
 import { SecondScreen } from './second-screen';
 import { stylus } from './stylus';
@@ -44,6 +47,18 @@ window.sslinkSecondReady = (where) => {
 function Playing({ on }: { on: boolean }) {
   useEffect(() => second.want(on), [on]);
   return null;
+}
+
+/**
+ * Lo que oscurece el juego detrás del cajón de la sala. Sigue montado para irse poco a poco, y anota que el cajón se ha abierto:
+ * si no, al empezar a jugar se vería cerrarse uno que nadie ha abierto (`.drawer-used` en android.css).
+ */
+function Scrim({ open, onClose }: { open: boolean; onClose(): void }) {
+  useEffect(() => {
+    if (open) document.documentElement.classList.add('drawer-used');
+  }, [open]);
+  useEffect(() => () => document.documentElement.classList.remove('drawer-used'), []);
+  return <div className={open ? 'scrim open' : 'scrim'} onClick={onClose} />;
 }
 
 // En un teléfono la columna tapa el juego: la primera vez, cerrada.
@@ -85,6 +100,7 @@ function Phone({ android }: { android: AndroidApi }) {
     PORTRAIT.addEventListener('change', turned);
     return () => PORTRAIT.removeEventListener('change', turned);
   }, []);
+  useEffect(() => (touch ? quietWhenIdle(window) : undefined), [touch]);
   const { locale } = window.sslink.language;
   const t = texts[locale];
   const answer = (choice: number) => {
@@ -95,19 +111,23 @@ function Phone({ android }: { android: AndroidApi }) {
   const extras: AppExtras = {
     // De pie, una pantalla encima de otra; tumbado, una al lado de otra. Lo demás (tamaño, orden) es lo elegido.
     arrange: (a) => ({ ...a, direction: portrait ? 'stacked' : 'side' }),
-    render: ({ playing, column, setColumn }) => (
+    render: ({ playing, settings: { column, ...settings }, realSpeed, change }) => (
       <>
         <Playing on={playing} />
-        {playing && column && <div className="scrim" onClick={() => setColumn(false)} />}
+        {playing && <Scrim open={column} onClose={() => change({ column: false })} />}
         {playing && !column && padShown && <TouchControls pad={pad} />}
         {playing && !column && (
           <nav id="phone-bar">
-            <button type="button" onClick={() => setColumn(true)}>{t.panel}</button>
-            <button type="button" aria-label={padShown ? t.hidePad : t.showPad} title={padShown ? t.hidePad : t.showPad} onClick={() => setPadShown(!padShown)}>🎮</button>
-            {other && <button type="button" onClick={() => join(!together)}>{together ? t.apart : t.together}</button>}
+            <button type="button" aria-label={t.panel} title={t.panel} onClick={() => change({ column: true })}><PeopleIcon /></button>
+            <button type="button" aria-label={padShown ? t.hidePad : t.showPad} title={padShown ? t.hidePad : t.showPad} onClick={() => setPadShown(!padShown)}><PadIcon /></button>
+            <Quick locale={locale} settings={settings} realSpeed={realSpeed} onChange={change} />
+            {other && (
+              <button type="button" aria-label={together ? t.apart : t.together} title={together ? t.apart : t.together} onClick={() => join(!together)}>
+                {together ? <TwoScreensIcon /> : <OneScreenIcon />}
+              </button>
+            )}
           </nav>
         )}
-        {!playing && <button type="button" id="open-saves" onClick={() => setSavesOpen(true)}>{t.saves}</button>}
         {savesOpen && (
           <Saves locale={locale} api={android} library={window.sslink.library} ask={ask}
             onClose={(changed) => {
@@ -129,6 +149,12 @@ function Phone({ android }: { android: AndroidApi }) {
           </div>
         )}
       </>
+    ),
+    homeActions: (
+      <button type="button" id="open-saves" onClick={() => setSavesOpen(true)}>
+        <SavesIcon />
+        <span>{t.saves}</span>
+      </button>
     ),
     homeKey: round,
     touchWindow: touch,

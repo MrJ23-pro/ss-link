@@ -72,7 +72,7 @@ main:not(.home) .toolbar,
 }
 
 /* La columna, como un cajón a la derecha. */
-main:not(.home) #side:not(.collapsed) {
+main:not(.home) #side {
   position: fixed;
   z-index: 30;
   top: env(safe-area-inset-top);
@@ -84,8 +84,16 @@ main:not(.home) #side:not(.collapsed) {
   box-shadow: var(--shadow);
 }
 
-main:not(.home) #side.collapsed {
-  position: fixed;
+main:not(.home) #side:not(.collapsed) {
+  animation: drawer-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/*
+ * Cerrado mide lo mismo, para verlo irse. Con animaciones y no con `transform`: con uno puesto, los diálogos de dentro (la
+ * pregunta de pareja) se colocarían dentro del cajón y no en la pantalla.
+ */
+.drawer-used main:not(.home) #side.collapsed {
+  animation: drawer-out 0.2s ease-in;
 }
 
 .scrim {
@@ -93,6 +101,14 @@ main:not(.home) #side.collapsed {
   z-index: 20;
   inset: 0;
   background: #00000080;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease-out;
+}
+
+.scrim.open {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* Encima del cajón y de los botones. */
@@ -112,10 +128,101 @@ main:not(.home) #side.collapsed {
 }
 
 #open-saves {
-  position: fixed;
-  z-index: 5;
-  right: calc(env(safe-area-inset-right) + 12px);
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 38px;
+  margin-right: 8px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+#open-saves:active {
+  background: var(--control-hover);
+}
+
+/* Los otros juegos, en una fila que se desplaza con el dedo hasta el borde: así la portada cabe entera. */
+.shelf {
+  flex-wrap: nowrap;
+  gap: 14px;
+  margin: 0 calc(-1 * clamp(20px, 4vw, 48px));
+  padding: 0 clamp(20px, 4vw, 48px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.shelf::-webkit-scrollbar {
+  display: none;
+}
+
+.shelf button {
+  flex: none;
+  width: 112px;
+  font-size: 14px;
+}
+
+.shelf small {
+  font-size: 12px;
+}
+
+@media (max-height: 560px) {
+  .home-page {
+    gap: 14px;
+    padding-top: 64px;
+    padding-bottom: 14px;
+  }
+
+  .hero {
+    gap: 10px;
+  }
+
+  .hero h1 {
+    font-size: 48px;
+  }
+
+  .hero > .game-actions button {
+    padding: 11px 24px;
+  }
+
+  .home-cover {
+    top: 66px;
+    width: clamp(0px, 100vw - 640px, 100vh - 280px);
+  }
+
+  .shelf button {
+    width: 88px;
+  }
+}
+
+@media (max-width: 520px) {
+  #open-saves span,
+  .brand {
+    display: none;
+  }
+}
+
+/* Los diálogos de una pregunta: las dos respuestas, una al lado de otra. */
+.modal:not(.settings):not(.saves) {
+  grid-template-columns: 1fr 1fr;
+}
+
+.modal:not(.settings):not(.saves) > * {
+  grid-column: 1 / -1;
+}
+
+.modal:not(.settings):not(.saves) > button:not(:only-of-type) {
+  grid-column: auto;
+}
+
+.modal button {
+  min-height: 40px;
+}
+
+/* Las teclas, donde no hay teclado, y deshacer, cuando no hay nada que deshacer. */
+.popover.states > p,
+.popover .undo:disabled {
+  display: none;
 }
 
 .save-row {
@@ -141,9 +248,62 @@ main:not(.home) #side.collapsed {
 }
 
 #phone-bar button {
+  display: grid;
+  place-items: center;
+  width: 42px;
   height: 36px;
-  padding: 0 12px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+}
+
+#phone-bar button:active {
+  background: var(--panel);
+  color: var(--text);
+}
+
+#phone-bar b {
+  font-size: 15px;
+}
+
+/* La velocidad y la imagen: un panel junto a su botón, con todo a un toque. */
+.quick .popover,
+.no-column .quick .popover {
+  left: calc(env(safe-area-inset-left) + 8px);
+  right: auto;
+  width: min(330px, 100vw - 16px);
+  gap: 8px;
+  transform-origin: 0 0;
+}
+
+.quick .choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.quick .choices.wide {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+#phone-bar .quick .choices button {
+  width: auto;
+  min-height: 40px;
+  padding: 0 4px;
+  background: var(--control);
+  border-radius: 12px;
+  color: var(--text);
   font-size: 13px;
+}
+
+#phone-bar .quick .choices button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+#phone-bar .icon {
+  width: 22px;
+  height: 22px;
 }
 
 /* Los botones de la DS. El contenedor no recibe toques: debajo está la pantalla táctil. */
@@ -365,22 +525,49 @@ main:not(.home) #side.collapsed {
   right: 0;
   flex-direction: column;
   align-items: flex-end;
-  width: 48px;
+  width: 56px;
   height: auto;
-  padding: 4px 4px 0 0;
+  padding: 6px 6px 0 0;
 }
 
 .two-screens #phone-bar {
+  top: 6px;
+  left: 6px;
   flex-direction: column;
   align-items: flex-start;
-  width: 84px;
 }
 
+.two-screens main:not(.home) .toolbar > button,
+.two-screens main:not(.home) .menu > button,
 .two-screens #phone-bar button {
+  width: 44px;
   height: auto;
-  min-height: 36px;
-  padding: 4px 10px;
-  line-height: 1.2;
+  min-height: 44px;
+  border-radius: 14px;
+}
+
+.two-screens main:not(.home) .toolbar,
+.two-screens #phone-bar {
+  gap: 4px;
+  transition: opacity 0.3s;
+}
+
+/* Un rato sin tocar esta pantalla (quiet.ts). */
+.two-screens.quiet main:not(.home) .toolbar,
+.two-screens.quiet #phone-bar {
+  opacity: 0.3;
+  transition-duration: 0.8s;
+}
+
+/* Los menús, al lado de los iconos y no encima. */
+.two-screens main:not(.home) .popover {
+  top: 8px;
+  right: 60px;
+}
+
+.two-screens .quick .popover {
+  top: 8px;
+  left: 60px;
 }
 
 /* La ventana de la segunda pantalla (second.html). */
@@ -394,12 +581,133 @@ main:not(.home) #side.collapsed {
   inset: 0;
 }
 
+/* Lo que se mueve: solo `transform` y `opacity`, que no cuestan nada mientras el juego dibuja. */
+button {
+  transition: background 0.15s, color 0.15s, transform 0.12s ease-out;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.95);
+}
+
+.shelf button:active .game-cover {
+  transform: none;
+}
+
+.popover {
+  transform-origin: 100% 0;
+  animation: pop 0.16s ease-out;
+}
+
+.home #side.popup {
+  transform-origin: 100% 0;
+  animation: pop 0.18s ease-out;
+}
+
+.modal-backdrop {
+  animation: appear 0.16s ease-out;
+}
+
+.modal {
+  animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.home-page,
+.home-cover,
+.home-picture canvas,
+.game-cover canvas,
+#game > canvas:not(.game-overlay),
+#phone-bar,
+#pad {
+  animation: appear 0.35s ease-out;
+}
+
+/* Mientras carga el juego, una Poké Ball que da vueltas encima del texto. */
+#game > .muted {
+  align-content: center;
+  gap: 18px;
+}
+
+#game > .muted::before {
+  content: '';
+  width: 52px;
+  height: 52px;
+  background:
+    radial-gradient(circle, #f4f7fb 0 15%, #1b2430 16% 25%, transparent 26%),
+    linear-gradient(#e5484d 0 45%, #1b2430 45% 55%, #f4f7fb 55%);
+  border-radius: 50%;
+  animation: spin 1s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(calc(100% + 24px));
+  }
+}
+
+@keyframes drawer-out {
+  from {
+    visibility: visible;
+  }
+
+  to {
+    visibility: visible;
+    transform: translateX(calc(100% + 24px));
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* Un WebView sin actualizar no coloca una cosa junto a otra (`anchor`), ni entiende `:has`. */
 @supports not (top: anchor(bottom)) {
   .mon-card,
   .people .mon-card {
     top: calc(env(safe-area-inset-top) + 56px);
     right: 8px;
+  }
+}
+
+@supports not (aspect-ratio: 1) {
+  .game-cover::before {
+    content: '';
+    grid-area: 1 / 1;
+    padding-top: 100%;
+  }
+
+  .game-cover canvas {
+    grid-area: 1 / 1;
   }
 }
 

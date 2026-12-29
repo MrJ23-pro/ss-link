@@ -1,7 +1,7 @@
 // Iconos de la app, dibujados aquí: son pocos y así no hace falta una librería.
 import type { ReactNode } from 'react';
 
-const icon = (children: ReactNode) =>
+export const icon = (children: ReactNode) =>
   function Icon() {
     return (
       <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">

@@ -31,5 +31,6 @@ Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en 
 
 - El Node de Android es un 18 sin ICU: lo que le falta lo ponen `src/android/node/compat.ts` y `android/build.mjs`. Usar en el motor algo más moderno puede romper solo Android.
 - Cambiar `App.tsx` o `style.css` cambia también la app del teléfono.
+- El dibujado va siempre a la resolución de la consola: el núcleo oficial para Android está compilado sin OpenGL. Por eso no se ofrece el ajuste de resolución (ADR 0070), y sí los filtros, que amplían la imagen hasta la de la pantalla.
 - Solo funciona en teléfonos de 64 bits (arm64) con Android 8 o posterior.
 - `pnpm build` no compila nada de Android: el APK pide el SDK de Android y se hace aparte (`pnpm --filter @ss-link/desktop apk`).

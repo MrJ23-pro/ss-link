@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { addArrayMethods } from '../../src/android/arrays';
 import { forOldWebView } from '../../src/android/build/old-css';
+import { forTouch } from '../../src/android/build/touch-css';
 import { anySignal } from '../../src/android/page/compat';
 import { guard } from '../../src/android/page/guard';
 
@@ -85,4 +86,8 @@ test('con la página en marcha, un error suelto no la tapa', () => {
 
 test('lo que se mide por el ancho de la portada, aquí, por el de la pantalla: son el mismo', () => {
   expect(forOldWebView('.home { padding: 76px clamp(20px, 4cqw, 48px); }')).toContain('clamp(20px, 4vw, 48px)');
+});
+
+test('con el dedo, lo que resaltaba al pasar por encima resalta al pulsar', () => {
+  expect(forTouch('button:hover { color: red } .a:not(:disabled):hover .b { top: 0 }')).toBe('button:active { color: red } .a:not(:disabled):active .b { top: 0 }');
 });

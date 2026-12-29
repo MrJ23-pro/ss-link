@@ -63,7 +63,9 @@ export interface AppExtras {
   /** Cómo se colocan las pantallas, a partir de lo elegido. */
   arrange(chosen: Arrangement): Arrangement;
   /** Lo que va encima de la app. */
-  render(ui: { playing: boolean; column: boolean; setColumn(on: boolean): void }): ReactNode;
+  render(ui: { playing: boolean; settings: Settings; realSpeed: number | null; change(patch: Partial<Settings>): void }): ReactNode;
+  /** Lo que va en la portada, delante de la sala. */
+  homeActions?: ReactNode;
   /** Al cambiar, la portada vuelve a leer la biblioteca. */
   homeKey: number;
   /** La ventana que enseña la pantalla táctil de la consola, si hay otra pantalla para ella (ADR 0080). */
@@ -314,7 +316,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
     const speed = SPEEDS[SPEEDS.indexOf(settings.speed) + (shortcut === 'faster' ? 1 : -1)] ?? settings.speed;
     change({ speed });
     // Con la ventana normal ya se ve en el icono de Opciones.
-    if (document.fullscreenElement) notify(times(speed, locale), { ms: SPEED_NOTICE_MS, kind: 'speed' });
+    if (extras || document.fullscreenElement) notify(times(speed, locale), { ms: SPEED_NOTICE_MS, kind: 'speed' });
   };
   useEffect(() => {
     const sub = listenShortcuts(window, (s) => shortcuts.current(s), live.current.controls.keyboard);
@@ -469,7 +471,14 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
         <Toolbar
           locale={locale}
           game={session && { label: gameLabel!, path: lastRom ?? '', savedAt: session.savedAt, keepsSound: session.keepsSound }}
-          home={home && (room?.client ? <HomeRoom locale={locale} room={room.client} open={roomForm} onOpen={setRoomForm} /> : <></>)}
+          home={
+            home && (
+              <>
+                {extras?.homeActions}
+                {room?.client && <HomeRoom locale={locale} room={room.client} open={roomForm} onOpen={setRoomForm} />}
+              </>
+            )
+          }
           onPick={requestGame}
           settings={settings}
           onChange={change}
@@ -534,7 +543,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
           })}
         </aside>
       </main>
-      {!modal && extras?.render({ playing: session !== null, column: settings.column, setColumn: (column) => change({ column }) })}
+      {!modal && extras?.render({ playing: session !== null, settings, realSpeed, change })}
       {changing && (
         <div className="modal-backdrop">
           <div className="modal" role="dialog" aria-modal="true" aria-label={t.changeGame.label}
@@ -580,7 +589,7 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
                 </>
               ),
             },
-            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
+            { id: 'video', label: t.settings.tabs.video, content: <VideoTab locale={locale} resolution={extras ? null : settings.resolution} opened={session && session.resolution} filter={settings.filter} wide={settings.wide} canWiden={session && session.canWiden} screens={session?.screens ?? []} onChange={change} /> },
             {
               id: 'controls',
               label: t.settings.tabs.controls,

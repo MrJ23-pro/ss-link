@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FONT_PACKAGE, FONTS } from '../src/build/fonts.ts';
 import { forOldWebView } from '../src/android/build/old-css.ts';
+import { forTouch } from '../src/android/build/touch-css.ts';
 import { withoutUnicodeProperties } from '../src/android/build/unicode.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -42,7 +43,7 @@ for (const file of ['main.js', 'engine.js']) {
   writeFileSync(path, withoutUnicodeProperties(readFileSync(path, 'utf8')));
 }
 
-writeFileSync(join(out, 'www/style.css'), forOldWebView(readFileSync(join(desktop, 'src/renderer/style.css'), 'utf8')));
+writeFileSync(join(out, 'www/style.css'), forTouch(forOldWebView(readFileSync(join(desktop, 'src/renderer/style.css'), 'utf8'))));
 for (const file of ['android.css', 'index.html', 'second.html']) copyFileSync(join(desktop, 'src/android/page', file), join(out, 'www', file));
 const { resolve } = createRequire(join(desktop, 'package.json'));
 for (const file of FONTS) copyFileSync(resolve(`${FONT_PACKAGE}/files/${file}`), join(out, 'www', file));

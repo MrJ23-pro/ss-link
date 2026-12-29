@@ -1,0 +1,57 @@
+// Lo que se cambia a menudo jugando en una consola de mano, a un toque: la velocidad y cómo se amplía la imagen.
+import type { Locale } from '@ss-link/core';
+import { useEffect, useRef, useState } from 'react';
+import { SPEEDS } from '../../engine/protocol';
+import type { Settings } from '../../renderer/settings';
+import { times } from '../../renderer/Toolbar';
+import { FILTERS } from '../../renderer/VideoTab';
+import { texts as appTexts } from '../../texts';
+import { texts } from '../texts';
+
+type Chosen = Pick<Settings, 'speed' | 'filter'>;
+
+export function Quick({ locale, settings: s, realSpeed, onChange }: { locale: Locale; settings: Chosen; realSpeed: number | null; onChange(patch: Partial<Chosen>): void }) {
+  const t = texts[locale];
+  const { options, video } = appTexts[locale];
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+  /** Lo mismo que da por bueno el icono de opciones: por debajo, el dispositivo no llega. */
+  const slow = realSpeed !== null && s.speed > 1 && realSpeed < s.speed * 0.95;
+  return (
+    <div className="quick" ref={box}>
+      <button type="button" aria-label={t.quick(times(s.speed, locale))} aria-expanded={open} title={options.speed} onClick={() => setOpen(!open)}>
+        <b>{times(s.speed, locale)}</b>
+      </button>
+      {open && (
+        <div className="popover">
+          <strong>{options.speed}</strong>
+          <div className="choices">
+            {SPEEDS.map((speed) => (
+              <button key={speed} type="button" aria-pressed={speed === s.speed} onClick={() => onChange({ speed })}>
+                {times(speed, locale)}
+              </button>
+            ))}
+          </div>
+          <p className="muted">{slow ? t.slow(times(realSpeed, locale)) : t.speedHint}</p>
+          <strong>{t.picture}</strong>
+          <div className="choices wide">
+            {FILTERS.map((id) => (
+              <button key={id} type="button" aria-pressed={id === s.filter} onClick={() => onChange({ filter: id })}>
+                {video.filters[id ?? 'pixels']}
+              </button>
+            ))}
+          </div>
+          <p className="muted">{t.pictureHint}</p>
+        </div>
+      )}
+    </div>
+  );
+}
