@@ -151,7 +151,7 @@ function Phone({ android }: { android: AndroidApi }) {
       </>
     ),
     homeActions: (
-      <button type="button" id="open-saves" onClick={() => setSavesOpen(true)}>
+      <button type="button" id="open-saves" aria-label={t.saves} onClick={() => setSavesOpen(true)}>
         <SavesIcon />
         <span>{t.saves}</span>
       </button>

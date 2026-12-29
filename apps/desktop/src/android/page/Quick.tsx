@@ -1,7 +1,8 @@
 // Lo que se cambia a menudo jugando en una consola de mano, a un toque: la velocidad y cómo se amplía la imagen.
 import type { Locale } from '@ss-link/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SPEEDS } from '../../engine/protocol';
+import { canFilter, isShader } from '../../renderer/image-filter';
 import type { Settings } from '../../renderer/settings';
 import { times } from '../../renderer/Toolbar';
 import { FILTERS } from '../../renderer/VideoTab';
@@ -23,6 +24,8 @@ export function Quick({ locale, settings: s, realSpeed, onChange }: { locale: Lo
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
+  const needsGpu = isShader(s.filter);
+  const missing = useMemo(() => needsGpu && !canFilter(), [needsGpu]);
   /** Lo mismo que da por bueno el icono de opciones: por debajo, el dispositivo no llega. */
   const slow = realSpeed !== null && s.speed > 1 && realSpeed < s.speed * 0.95;
   return (
@@ -49,7 +52,7 @@ export function Quick({ locale, settings: s, realSpeed, onChange }: { locale: Lo
               </button>
             ))}
           </div>
-          <p className="muted">{t.pictureHint}</p>
+          <p className="muted">{missing ? video.noFilter : t.pictureHint}</p>
         </div>
       )}
     </div>

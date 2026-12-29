@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // La pantalla táctil en otra ventana: la de abajo de una consola Android de dos pantallas (ADR 0080).
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { SslinkApi } from '../../src/preload/preload';
 import { App, type AppExtras } from '../../src/renderer/App';
@@ -62,4 +62,27 @@ test('cada ventana pinta su pantalla y el dedo de la otra llega al juego', async
 
   rerender(<App extras={extras(null)} />); // y si se quita, todo vuelve a una
   expect(canvasesOf(container)).toHaveLength(2);
+});
+
+test('lo que cambia en un teléfono: botones en la portada, la velocidad se avisa siempre y no se ofrece la resolución', async () => {
+  const faster = () => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Period', bubbles: true })));
+  const notices = () => Array.from(document.querySelectorAll('#game .notice'), (n) => n.textContent);
+  const videoTab = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Opciones/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Vídeo' }));
+    return Array.from(document.querySelectorAll('fieldset.video legend'), (l) => l.textContent);
+  };
+  for (const phone of [true, false]) {
+    render(<App extras={phone ? { ...extras(null), homeActions: <button>Partidas</button> } : undefined} />);
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Partidas' }) !== null).toBe(phone);
+    engineArrives().engine(sessionOf());
+    expect(screen.queryByRole('button', { name: 'Partidas' })).toBeNull();
+    faster();
+    expect(notices()).toEqual(phone ? ['1,5×'] : []);
+    expect(videoTab().includes('Resolución')).toBe(!phone);
+    cleanup();
+    window.localStorage.clear();
+  }
 });
