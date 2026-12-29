@@ -14,6 +14,8 @@ export const SPEEDS: readonly number[] = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5
 
 /** Cuántas veces la resolución de la consola se puede elegir para el dibujado (ADR 0070). */
 export const RESOLUTIONS: readonly number[] = [1, 2, 3];
+/** Las de Android (ADR 0080): ahí la imagen viaja reducida, y dibujar a más solo le cuesta a la tarjeta gráfica. */
+export const ANDROID_RESOLUTIONS: readonly number[] = [1, 2, 3, 4, 6];
 
 /** Huecos de estados de guardado (ADR 0025): del 1 al 4. */
 export const STATE_SLOTS = 4;
@@ -63,12 +65,19 @@ export type FromWindow =
 const windowOrders: Record<FromWindow['t'], true> = { input: true, refresh: true, 'frame-ack': true, playback: true, state: true, repair: true, clock: true, wide: true, drive: true, plugin: true, room: true, net: true };
 export const WINDOW_ORDERS: ReadonlySet<string> = new Set(Object.keys(windowOrders));
 
+/** Solo en Android: la primera pantalla con más detalle que la imagen, en RGB565 (ADR 0080). */
+export interface ScreenDetail {
+  data: Uint8Array<ArrayBuffer>;
+  width: number;
+  height: number;
+}
+
 export type ToEngine = FromMain | FromWindow;
 
 export type FromEngine =
   | { t: 'av'; av: AvInfo }
   /** `wide`: la proporción con la que hay que enseñar la pantalla principal (ADR 0064); null, la suya. */
-  | { t: 'frame'; rgba: ArrayBuffer; width: number; height: number; wide: number | null }
+  | { t: 'frame'; rgba: ArrayBuffer; width: number; height: number; wide: number | null; detail?: ScreenDetail }
   | { t: 'audio'; samples: ArrayBuffer }
   /** Una vez por segundo: a qué velocidad va de verdad el juego (puede no llegar a la elegida). */
   | { t: 'speed'; real: number }

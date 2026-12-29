@@ -216,9 +216,9 @@ export const en: Texts = {
     nextTime: 'It will apply the next time you open a game.',
     noResolution: "This computer can't handle a higher resolution: the game is shown at the console's.",
     filter: 'Image filter',
-    filters: { pixels: 'Pixels', smooth: 'Smooth', xbrz: 'xBRZ', lcd: 'LCD' },
+    filters: { pixels: 'Pixels', smooth: 'Smooth', soft: 'Smooth lines', xbrz: 'xBRZ', lcd: 'LCD' },
     filterHint:
-      'How the picture is enlarged. “Pixels” leaves it as it is, “Smooth” blurs it slightly, “xBRZ” redraws the edges and “LCD” imitates the ' +
+      'How the picture is enlarged. “Pixels” leaves it as it is, “Smooth” blurs it slightly, “Smooth lines” removes the jagged steps, “xBRZ” redraws the edges and “LCD” imitates the ' +
       "grid of the console's screen.",
     noFilter: "This computer can't handle this filter: the game is shown as with “Pixels”.",
     wide: 'Widescreen',

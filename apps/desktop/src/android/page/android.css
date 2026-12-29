@@ -282,10 +282,6 @@ main:not(.home) #side:not(.collapsed) {
   gap: 6px;
 }
 
-.quick .choices.wide {
-  grid-template-columns: repeat(4, 1fr);
-}
-
 #phone-bar .quick .choices button {
   width: auto;
   min-height: 40px;

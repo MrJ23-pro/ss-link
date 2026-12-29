@@ -1,5 +1,5 @@
 // Lo que el jugador elige en las opciones y en la ventana Ajustes. Se recuerda entre sesiones, para todos los juegos.
-import { DAY_TIMES, RESOLUTIONS, SPEEDS, STATE_SLOTS, WIDE_RATIOS, type DayTime, type WideRatio } from '../engine/protocol';
+import { DAY_TIMES, ANDROID_RESOLUTIONS, RESOLUTIONS, SPEEDS, STATE_SLOTS, WIDE_RATIOS, type DayTime, type WideRatio } from '../engine/protocol';
 import { isFilter, type ImageFilter } from './image-filter';
 import { SIZE, SPLIT, type Arrangement } from './screen-layout';
 import { THEMES, type ThemeId } from './themes';
@@ -66,7 +66,7 @@ const valid: Record<keyof Settings, (v: unknown) => boolean> = {
   stateSlot: (v) => Number.isInteger(v) && within(1, STATE_SLOTS)(v),
   timeOfDay: (v) => v === null || (typeof v === 'string' && Object.hasOwn(DAY_TIMES, v)),
   wide: (v) => v === null || (typeof v === 'string' && Object.hasOwn(WIDE_RATIOS, v)),
-  resolution: (v) => RESOLUTIONS.includes(v as number),
+  resolution: (v) => [...RESOLUTIONS, ...ANDROID_RESOLUTIONS].includes(v as number),
   filter: (v) => v === null || isFilter(v),
   column: isFlag,
   theme: (v) => THEMES.some((id) => id === v),

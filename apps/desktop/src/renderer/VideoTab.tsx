@@ -5,7 +5,7 @@ import { RESOLUTIONS, WIDE_RATIOS, type WideRatio } from '../engine/protocol';
 import { texts } from '../texts';
 import { canFilter, isShader, type ImageFilter } from './image-filter';
 
-export const FILTERS: (ImageFilter | null)[] = [null, 'smooth', 'xbrz', 'lcd'];
+export const FILTERS: (ImageFilter | null)[] = [null, 'smooth', 'soft', 'xbrz', 'lcd'];
 const SCALES = RESOLUTIONS.map((n): [number, string] => [n, `${n}×`]);
 const WIDE: (WideRatio | null)[] = [null, '16:10', '16:9'];
 

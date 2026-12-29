@@ -5,6 +5,7 @@ import type { Picked } from '../node/imports';
 import type { FromMain, ToMain } from '../protocol';
 import { decode, encode } from '../wire';
 import { pickFile } from './bridge';
+import { readFrames } from './frames';
 
 export interface AndroidApi {
   importSave(id: string, picked: Picked): Promise<void>;
@@ -23,15 +24,17 @@ const open = (port: string | number, token: string) => {
 };
 
 /** Une el WebSocket de un motor con un MessagePort, que es lo que espera la ventana. */
-function engineChannel(ws: WebSocket): void {
+function engineChannel(ws: WebSocket, token: string): void {
   const { port1, port2 } = new MessageChannel();
   const early: Uint8Array<ArrayBuffer>[] = [];
   ws.onopen = () => early.splice(0).forEach((m) => ws.send(m));
-  ws.onmessage = (e: MessageEvent<ArrayBuffer>) => {
-    const m = decode(new Uint8Array(e.data)) as { t?: string; rgba?: ArrayBuffer; samples?: ArrayBuffer };
-    const heavy = m.rgba ?? m.samples;
-    port1.postMessage(m, heavy instanceof ArrayBuffer ? [heavy] : []);
+  const receive = (data: Uint8Array) => {
+    const m = decode(data) as { t?: string; rgba?: ArrayBuffer; samples?: ArrayBuffer; detail?: { data: Uint8Array<ArrayBuffer> } };
+    const heavy = [m.rgba ?? m.samples, m.detail?.data.buffer].filter((b): b is ArrayBuffer => b instanceof ArrayBuffer);
+    port1.postMessage(m, heavy);
   };
+  ws.onmessage = (e: MessageEvent<ArrayBuffer>) => receive(new Uint8Array(e.data));
+  readFrames(`http://127.0.0.1:${new URL(ws.url).port}/frames?k=${token}`, receive).catch((err) => console.error('Sin imágenes con más detalle:', err));
   port1.onmessage = (e) => {
     const m = encode(e.data);
     if (ws.readyState === WebSocket.OPEN) ws.send(m);
@@ -73,7 +76,7 @@ export function connect(events: ConnectionEvents): Promise<SslinkApi & { android
         }
         case 'engine':
           engine = open(m.port, token);
-          return engineChannel(engine);
+          return engineChannel(engine, token);
         case 'engine-crashed':
           return crashed(m.code);
         case 'ask':
@@ -94,7 +97,7 @@ export function connect(events: ConnectionEvents): Promise<SslinkApi & { android
             },
             setLanguage: (choice) => call('set-language', choice),
             changeGame: () => call('change-game'),
-            loadRom: (path) => call('load-rom', path),
+            loadRom: (path, resolution) => call('load-rom', path, resolution),
             onEngineCrashed: (cb) => void (crashed = cb),
             onAutoload: () => {},
             appInfo: () => call('app-info'),

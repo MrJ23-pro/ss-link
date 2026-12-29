@@ -18,10 +18,10 @@ export function isRoomsServerUrl(url: string): boolean {
   }
 }
 
-/** `release`: la versión publicada, que no deja conectar con un servidor local. */
-export function contentSecurityPolicy(roomsUrl: string, { release = false } = {}): string {
+/** `release`: la versión publicada, que no deja conectar con un servidor local. `engine`: de dónde bajan las imágenes del motor, en Android. */
+export function contentSecurityPolicy(roomsUrl: string, { release = false, engine }: { release?: boolean; engine?: string } = {}): string {
   const rooms = isRoomsServerUrl(roomsUrl) ? [new URL(roomsUrl).origin] : [];
   const local = release ? [] : ['ws://localhost:*', 'ws://127.0.0.1:*'];
-  const connect = ["'self'", ...rooms, ...local].join(' ');
+  const connect = ["'self'", ...rooms, ...local, ...(engine ? [engine] : [])].join(' ');
   return `default-src 'self'; script-src 'self'; style-src 'self'; connect-src ${connect}`;
 }

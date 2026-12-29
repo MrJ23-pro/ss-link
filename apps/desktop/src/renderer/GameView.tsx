@@ -26,13 +26,15 @@ export interface GameViewProps {
   canvases: RefObject<(HTMLCanvasElement | null)[]>;
   /** Los de la imagen con filtro, si el elegido los usa: uno encima de cada pantalla. */
   filtered: RefObject<(HTMLCanvasElement | null)[]>;
+  /** La imagen trae una pantalla con más detalle (Android): va en esos mismos lienzos, también sin filtro. */
+  detailed?: boolean;
   /** La ventana que enseña la pantalla táctil, si no va en esta. */
   touchWindow?: Window | null;
   /** Lo que se dibuja encima de las pantallas de esta ventana (ADR 0048), sabiendo dónde está cada una y cuánto mide el hueco. */
   over?: (screens: PlacedScreen[], size: { width: number; height: number }) => ReactNode;
 }
 
-export function GameView({ screens, status, arrangement, size, wide, shownWide, filter, notices, error, box, canvases, filtered, over, touchWindow = null }: GameViewProps) {
+export function GameView({ screens, status, arrangement, size, wide, shownWide, filter, notices, error, box, canvases, filtered, over, detailed = false, touchWindow = null }: GameViewProps) {
   const [space, setSpace] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const observer = new ResizeObserver(([e]) => setSpace({ width: e.contentRect.width, height: e.contentRect.height }));
@@ -75,7 +77,7 @@ export function GameView({ screens, status, arrangement, size, wide, shownWide, 
           style={boxes[i]}
         />
       ))}
-      {isShader(filter) &&
+      {(detailed || isShader(filter)) &&
         screens.map((s, i) => which(s) && (
           <canvas
             key={i}

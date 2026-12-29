@@ -5,6 +5,13 @@
 // - Quien busca las funciones de OpenGL no puede ser JavaScript: el núcleo pide unas 1000 en una sola llamada.
 import koffi from 'koffi';
 
+/** Una imagen que el núcleo ha dibujado con OpenGL. */
+export interface Image {
+  rgba: Uint8ClampedArray<ArrayBuffer>;
+  width: number;
+  height: number;
+}
+
 /** Lo que el anfitrión necesita de OpenGL para dejar dibujar al núcleo. */
 export interface HardwareRender {
   /** SET_HW_RENDER: el núcleo dice cómo quiere el contexto, y se le contesta dónde dibujar. False: no se le puede dar. */
@@ -13,8 +20,10 @@ export interface HardwareRender {
   readonly active: boolean;
   /** Con el juego cargado y sabiendo lo que mide la imagen: el núcleo ya puede usar OpenGL. */
   start(width: number, height: number): void;
-  /** La imagen del último fotograma, en RGBA y con la primera fila arriba. El búfer se reutiliza. */
-  read(width: number, height: number): Uint8ClampedArray<ArrayBuffer>;
+  /** Lo que hay que pedirle al núcleo para que dibuje así, además de la resolución. */
+  readonly options?: Readonly<Record<string, string>>;
+  /** La imagen del último fotograma, en RGBA y con la primera fila arriba. `width` y `height`: lo que ha dibujado el núcleo. El búfer se reutiliza. */
+  read(width: number, height: number): Image;
   /** Antes de descargar el juego: el núcleo suelta lo suyo. */
   stop(): void;
   /** Con el núcleo ya descargado. */
@@ -22,11 +31,11 @@ export interface HardwareRender {
 }
 
 /** `retro_hw_render_callback` en 64 bits: dónde está cada campo. */
-const HW = { type: 0, reset: 8, framebuffer: 16, proc: 24, major: 36, minor: 40, destroy: 48 };
+export const HW = { type: 0, reset: 8, framebuffer: 16, proc: 24, major: 36, minor: 40, destroy: 48 };
 /** `retro_hw_context_type`: sin contexto, y OpenGL moderno (perfil «core»). */
-const CONTEXT = { NONE: 0, OPENGL_CORE: 3 };
+export const CONTEXT = { NONE: 0, OPENGL_CORE: 3 };
 /** El modo `compute` de melonDS pide OpenGL 4.3. El clásico, que pide menos, deja costuras negras en el suelo. */
-const VERSION = { major: 4, minor: 3 };
+export const VERSION = { major: 4, minor: 3 };
 
 const GL = {
   TEXTURE_2D: 0x0de1, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401, FRAMEBUFFER: 0x8d40, READ: 0x8ca8, DRAW: 0x8ca9,
@@ -117,7 +126,7 @@ export class HiddenGl implements HardwareRender {
     this.call(this.hw.reset);
   }
 
-  read(width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
+  read(width: number, height: number): Image {
     const { f } = this;
     this.resize(width, height);
     f.disable(GL.SCISSOR_TEST); // el núcleo puede dejarlo puesto, y recortaría la copia
@@ -128,7 +137,7 @@ export class HiddenGl implements HardwareRender {
     f.bind(GL.READ, this.flipped.fbo);
     f.readPixels(0, 0, width, height, GL.RGBA, GL.UNSIGNED_BYTE, this.out);
     f.bind(GL.FRAMEBUFFER, 0);
-    return this.out;
+    return { rgba: this.out, width, height };
   }
 
   stop(): void {

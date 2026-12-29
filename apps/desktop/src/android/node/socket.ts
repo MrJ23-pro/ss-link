@@ -18,6 +18,9 @@ export function requestUrl(path = '/'): URL | null {
   }
 }
 
+/** ¿Lleva la clave de esta ejecución? */
+export const allowed = (url: URL | null, token: string) => same(url?.searchParams.get('k') ?? '', token);
+
 export interface LocalOptions {
   /** El secreto de esta ejecución: cualquier app del teléfono puede conectar con 127.0.0.1. */
   token: string;
@@ -31,9 +34,8 @@ export async function listenLocal({ token, ports, serve, onSocket }: LocalOption
   const server = createServer(serve ?? ((_, res) => res.writeHead(404).end()));
   const sockets = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 64 << 20 });
   server.on('upgrade', (req, socket, head) => {
-    const given = requestUrl(req.url)?.searchParams.get('k') ?? '';
     socket.on('error', () => {}); // si se va a mitad
-    if (!same(given, token)) return socket.destroy();
+    if (!allowed(requestUrl(req.url), token)) return socket.destroy();
     sockets.handleUpgrade(req, socket, head, (ws) => {
       ws.binaryType = 'nodebuffer';
       ws.on('error', () => {}); // siempre llega después un close

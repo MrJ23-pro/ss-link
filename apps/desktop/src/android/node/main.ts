@@ -7,9 +7,11 @@ import type { RequestListener } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { FsStorage } from '@ss-link/adapter-storage-fs';
 import type { WebSocket } from 'ws';
+import apk from '../../../android/version.json';
 import rooms from '../../../rooms.json';
 import { contentSecurityPolicy } from '../../build/csp';
 import type { EngineConfig } from '../../engine/process';
+import { ANDROID_RESOLUTIONS } from '../../engine/protocol';
 import { romFile } from '../../engine/rom-file';
 import { Closing } from '../../main/closing';
 import { cover } from '../../main/covers';
@@ -46,6 +48,8 @@ const PORTS = process.env.SSLINK_PORT ? [Number(process.env.SSLINK_PORT)] : [478
 interface Config {
   lastRom?: string;
   language?: string | null;
+  /** La versión de la app con la que el juego se cerró al dibujar a más resolución: con ella no se vuelve a intentar. */
+  noGl?: string;
 }
 const configPath = join(root, 'config.json');
 function readConfig(): Config {
@@ -78,10 +82,17 @@ const language = new Language({
 const locale = () => language.locale;
 
 let resolution = 1;
+let startedAt = 0;
+/** Si el motor se cae nada más abrir el juego con OpenGL ES, la culpa es suya casi seguro. */
+const GL_TRIAL_MS = 30_000;
 const supervisor = new EngineSupervisor(
   () => {
     // Sin su salida de error: el núcleo escribe ahí una línea por cada lectura de la memoria. Lo nuestro va por la otra (compat.ts).
-    const child = fork(join(__dirname, 'engine.js'), [], { stdio: ['ignore', 'inherit', 'ignore', 'ipc'] });
+    const child = fork(join(__dirname, 'engine.js'), [], {
+      stdio: ['ignore', 'inherit', 'ignore', 'ipc'],
+      env: { ...process.env, SSLINK_NO_GL: readConfig().noGl === apk.version ? '1' : '' },
+    });
+    startedAt = Date.now();
     child.on('message', (m) => {
       const { t, port } = m as { t: string; port: number };
       if (t === 'listening') send({ t: 'engine', port });
@@ -92,7 +103,10 @@ const supervisor = new EngineSupervisor(
       kill: () => void child.kill('SIGKILL'),
     } as ChildLike;
   },
-  (e) => send({ t: 'engine-crashed', code: e.code }),
+  (e) => {
+    if (resolution > 1 && Date.now() - startedAt < GL_TRIAL_MS) writeConfig({ noGl: apk.version });
+    send({ t: 'engine-crashed', code: e.code });
+  },
   (child) =>
     child.postMessage({ t: 'config', cores, system: join(root, 'system'), saves: join(root, 'saves'), storageRoot: root, resolution, locale: locale() } satisfies EngineConfig & { t: 'config' }),
   locale,
@@ -160,8 +174,8 @@ const calls: Record<string, (...args: never[]) => unknown> = {
   'accept-rom': async (id?: string) => (await session.accept(id))?.id ?? null,
   'remove-rom': (id: string) => session.remove(id),
   'library-path': async (id: string) => roms.allow(await session.path(id)),
-  'load-rom': (path: unknown) => {
-    resolution = 1; // dibujar a más necesita la ventana oculta de OpenGL, que solo hay en Windows
+  'load-rom': (path: unknown, wanted: unknown) => {
+    resolution = ANDROID_RESOLUTIONS.includes(wanted as number) ? (wanted as number) : 1;
     return roms.load(path);
   },
   'change-game': () => closing.changeGame(),
@@ -224,7 +238,7 @@ const serve: RequestListener = (req, res) => {
   if (!/^[\w.-]+$/.test(name) || !existsSync(file)) return void res.writeHead(404).end();
   res.writeHead(200, {
     'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream',
-    'Content-Security-Policy': contentSecurityPolicy(rooms.url),
+    'Content-Security-Policy': contentSecurityPolicy(rooms.url, { engine: 'http://127.0.0.1:*' }),
     'Cache-Control': 'no-store', // tras actualizar la app, el puerto es el mismo y los archivos no
   });
   res.end(readFileSync(file));
