@@ -1,6 +1,7 @@
 // El hueco del juego: un lienzo por pantalla, colocados según la disposición elegida (ADR 0022).
 import type { PlacedScreen, ScreenArea } from '@ss-link/core';
 import { useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { isShader, type ImageFilter } from './image-filter';
 import type { Notice } from './notices';
 import { fitInside, mainScreen, placeScreens, type Arrangement, type Box } from './screen-layout';
@@ -25,11 +26,15 @@ export interface GameViewProps {
   canvases: RefObject<(HTMLCanvasElement | null)[]>;
   /** Los de la imagen con filtro, si el elegido los usa: uno encima de cada pantalla. */
   filtered: RefObject<(HTMLCanvasElement | null)[]>;
-  /** Lo que se dibuja encima de las pantallas (ADR 0048), sabiendo dónde está cada una y cuánto mide el hueco. */
+  /** La imagen trae una pantalla con más detalle (Android): va en esos mismos lienzos, también sin filtro. */
+  detailed?: boolean;
+  /** La ventana que enseña la pantalla táctil, si no va en esta. */
+  touchWindow?: Window | null;
+  /** Lo que se dibuja encima de las pantallas de esta ventana (ADR 0048), sabiendo dónde está cada una y cuánto mide el hueco. */
   over?: (screens: PlacedScreen[], size: { width: number; height: number }) => ReactNode;
 }
 
-export function GameView({ screens, status, arrangement, size, wide, shownWide, filter, notices, error, box, canvases, filtered, over }: GameViewProps) {
+export function GameView({ screens, status, arrangement, size, wide, shownWide, filter, notices, error, box, canvases, filtered, over, detailed = false, touchWindow = null }: GameViewProps) {
   const [space, setSpace] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const observer = new ResizeObserver(([e]) => setSpace({ width: e.contentRect.width, height: e.contentRect.height }));
@@ -44,16 +49,23 @@ export function GameView({ screens, status, arrangement, size, wide, shownWide, 
     return () => document.removeEventListener('fullscreenchange', changed);
   }, [box]);
 
-  const slots = screens.length ? placeScreens(space, screens, arrangement, size, wide) : [];
+  const far = useWindowSize(touchWindow);
+  const away = (s: ScreenArea) => far !== null && s.touch;
+  /** Con dos ventanas, cada una coloca lo suyo como si no hubiera más. */
+  const place = (room: { width: number; height: number }, own: ScreenArea[]) => {
+    const placed = own.length ? placeScreens(room, own, arrangement, size, wide) : [];
+    return new Map(own.map((s, i) => [s, placed[i]]));
+  };
+  const here = screens.filter((s) => !away(s));
+  const places = new Map([...place(space, here), ...place(far ?? space, screens.filter(away))]);
+  const slots = screens.map((s) => places.get(s)!);
   // El hueco ancho no cambia al entrar en un combate o en un menú: la imagen se queda en medio, con negro a los lados.
   const main = wide === null ? -1 : mainScreen(screens);
   const sides: Box | undefined = slots[main];
   const boxes = slots.map((slot, i) => (i === main ? fitInside(slot, shownWide ?? screens[i].width / screens[i].height) : slot));
-  return (
-    <div id="game" ref={box} tabIndex={-1}>
-      {screens.length === 0 && <p className="muted">{status}</p>}
-      {sides && <div className="wide-sides" style={{ ...sides }} />}
-      {screens.map((s, i) => (
+  const draw = (which: (s: ScreenArea) => boolean) => (
+    <>
+      {screens.map((s, i) => which(s) && (
         <canvas
           key={i}
           className={filter === 'smooth' ? 'smooth' : undefined}
@@ -65,8 +77,8 @@ export function GameView({ screens, status, arrangement, size, wide, shownWide, 
           style={boxes[i]}
         />
       ))}
-      {isShader(filter) &&
-        screens.map((_, i) => (
+      {(detailed || isShader(filter)) &&
+        screens.map((s, i) => which(s) && (
           <canvas
             key={i}
             className="filtered"
@@ -76,7 +88,15 @@ export function GameView({ screens, status, arrangement, size, wide, shownWide, 
             style={boxes[i]}
           />
         ))}
-      {over && screens.length > 0 && over(screens.map((area, i) => ({ area, ...boxes[i] })), space)}
+    </>
+  );
+  return (
+    <div id="game" ref={box} tabIndex={-1}>
+      {screens.length === 0 && <p className="muted">{status}</p>}
+      {sides && <div className="wide-sides" style={{ ...sides }} />}
+      {draw((s) => !away(s))}
+      {over && screens.length > 0 && over(here.map((area) => ({ area, ...boxes[screens.indexOf(area)] })), space)}
+      {far && createPortal(<div id="game">{draw(away)}</div>, touchWindow!.document.body)}
       {full && error && <p className="alert">{error}</p>}
       <div className="notices" role="status">
         {notices.map((n) => (
@@ -87,4 +107,17 @@ export function GameView({ screens, status, arrangement, size, wide, shownWide, 
       </div>
     </div>
   );
+}
+
+/** Lo que mide otra ventana, al día; null si no hay. */
+function useWindowSize(other: Window | null): { width: number; height: number } | null {
+  const [, changed] = useState(0);
+  useEffect(() => {
+    if (!other) return;
+    const resized = () => changed((n) => n + 1);
+    resized(); // pudo cambiar entre el dibujo y este momento
+    other.addEventListener('resize', resized);
+    return () => other.removeEventListener('resize', resized);
+  }, [other]);
+  return other && { width: other.innerWidth, height: other.innerHeight };
 }

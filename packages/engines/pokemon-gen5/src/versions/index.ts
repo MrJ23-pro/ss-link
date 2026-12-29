@@ -2,6 +2,7 @@
 import { games } from '../game';
 import { hex } from '../num';
 import blackEs from '../../versions/black-es.json';
+import blackFr from '../../versions/black-fr.json';
 import whiteEs from '../../versions/white-es.json';
 
 export interface GameVersion {
@@ -17,11 +18,13 @@ export interface GameVersion {
   gamePointer: number;
   /** Dirección fija con el puntero al combate en marcha. Es del trozo de código 93: fuera de un combate puede haber cualquier cosa. */
   battlePointer: number;
+  /** Dirección fija de los botones que se están pulsando. No la señala nada. */
+  held: number;
   /** Los enjambres, en el orden del juego: el mapa y la especie. */
   outbreaks: [map: number, species: number][];
 }
 
-const POINTERS = ['savePointer', 'gamePointer', 'battlePointer'] as const;
+const POINTERS = ['savePointer', 'gamePointer', 'battlePointer', 'held'] as const;
 type Pointer = (typeof POINTERS)[number];
 type VersionJson = Omit<GameVersion, Pointer | 'outbreaks'> & Record<Pointer, string> & { outbreaks: number[][] };
 
@@ -38,4 +41,4 @@ export function parseVersions(raw: VersionJson[]): GameVersion[] {
   });
 }
 
-export const loadVersions = (): GameVersion[] => parseVersions([whiteEs, blackEs]);
+export const loadVersions = (): GameVersion[] => parseVersions([whiteEs, blackEs, blackFr]);

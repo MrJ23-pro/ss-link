@@ -2,22 +2,28 @@ package io.github.sslink.android;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Message;
 import android.provider.OpenableColumns;
 import android.util.Log;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -36,16 +42,22 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
-/** La única pantalla: un WebView a pantalla completa con la página que sirve el Node de la app (ver NodeProcess). */
+/**
+ * La app: un WebView a pantalla completa con la página que sirve el Node (ver NodeProcess). En una consola de dos pantallas
+ * va en la principal, y la táctil de la DS, en la otra (SecondScreen).
+ */
 public class MainActivity extends Activity {
     static final String TAG = "ss-link";
     /** Guarda uno por petición: `PICK + 2 * id` y `SAVE + 2 * id`, para saber a quién se contesta. */
     private static final int PICK = 0;
     private static final int SAVE = 1;
+    /** En la petición con la que la app se cambia a sí misma de pantalla. */
+    private static final String MOVING = "moving";
 
     private FrameLayout frame;
     private WebView web;
     private NodeProcess node;
+    private SecondScreen second;
     /** El archivo que se está guardando fuera. */
     private String saving;
 
@@ -65,6 +77,10 @@ public class MainActivity extends Activity {
             v.setPadding(0, 0, 0, keyboard);
             return insets;
         });
+        toMainDisplay();
+        second = new SecondScreen(this, () -> {
+            if (web != null) web.evaluateJavascript("window.sslinkScreens && sslinkScreens()", null);
+        });
         message(getString(R.string.starting));
         node = new NodeProcess(this, new NodeProcess.Events() {
             @Override
@@ -82,6 +98,42 @@ public class MainActivity extends Activity {
         node.start();
     }
 
+    /** Abierta desde la pantalla de abajo, pasa a la de arriba: en la principal, Android no deja poner la otra ventana. */
+    private void toMainDisplay() {
+        if (SecondScreen.displayOf(this) == Display.DEFAULT_DISPLAY) return;
+        try {
+            Intent intent = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(MOVING, true);
+            startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle());
+        } catch (RuntimeException e) {
+            Log.w(TAG, "No se pudo pasar a la pantalla principal", e); // se queda donde está, con las dos de la DS
+        }
+    }
+
+    /** Tocar el icono en la otra pantalla se la lleva allí. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (!intent.hasExtra(MOVING)) frame.postDelayed(this::toMainDisplay, 300);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        second.moved();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        second.visible(true);
+    }
+
+    @Override
+    protected void onStop() {
+        second.visible(false);
+        super.onStop();
+    }
+
     private void message(String text) {
         dropWeb();
         frame.removeAllViews();
@@ -95,6 +147,7 @@ public class MainActivity extends Activity {
     }
 
     private void dropWeb() {
+        second.close();
         if (web == null) return;
         frame.removeView(web);
         web.destroy();
@@ -108,13 +161,20 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.bg));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        WebSettings settings = web.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setTextZoom(100); // la letra grande del sistema descuadra los botones
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        configure(web.getSettings());
+        web.getSettings().setSupportMultipleWindows(true);
+        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            /** La única ventana que abre la página es la de la otra pantalla. */
+            @Override
+            public boolean onCreateWindow(WebView view, boolean dialog, boolean gesture, Message answer) {
+                WebView window = second.open();
+                if (window == null) return false;
+                ((WebView.WebViewTransport) answer.obj).setWebView(window);
+                answer.sendToTarget();
+                return true;
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "SslinkAndroid");
         String origin = url.substring(0, url.indexOf("/?") + 1);
         web.setWebViewClient(new WebViewClient() {
@@ -143,25 +203,35 @@ public class MainActivity extends Activity {
         frame.addView(web);
         web.loadUrl(url);
         web.requestFocus();
-        fullscreen();
+        fullscreen(getWindow());
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    static void configure(WebSettings settings) {
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setTextZoom(100); // la letra grande del sistema descuadra los botones
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
     }
 
     @Override
     public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused) fullscreen();
+        if (focused) fullscreen(getWindow());
     }
 
     @SuppressWarnings("deprecation")
-    private void fullscreen() {
+    static void fullscreen(Window window) {
         if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController bars = getWindow().getInsetsController();
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController bars = window.getInsetsController();
             if (bars == null) return;
             bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             bars.hide(WindowInsets.Type.systemBars());
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+            window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         }
     }
@@ -176,6 +246,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         dropWeb();
+        second.destroy();
         node.stop();
         super.onDestroy();
     }
@@ -194,6 +265,11 @@ public class MainActivity extends Activity {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
             launch(intent, SAVE, id);
+        }
+
+        @JavascriptInterface
+        public boolean hasSecondScreen() {
+            return second.available();
         }
     }
 

@@ -5,7 +5,7 @@ import { RESOLUTIONS, WIDE_RATIOS, type WideRatio } from '../engine/protocol';
 import { texts } from '../texts';
 import { canFilter, isShader, type ImageFilter } from './image-filter';
 
-const FILTERS: (ImageFilter | null)[] = [null, 'smooth', 'xbrz', 'lcd'];
+export const FILTERS: (ImageFilter | null)[] = [null, 'smooth', 'soft', 'xbrz', 'lcd'];
 const SCALES = RESOLUTIONS.map((n): [number, string] => [n, `${n}×`]);
 const WIDE: (WideRatio | null)[] = [null, '16:10', '16:9'];
 
@@ -14,7 +14,8 @@ const isWide = (screen: ScreenArea | undefined) => screen !== undefined && scree
 
 /** `canWiden`: si el juego cargado puede; null si no hay ninguno. */
 export interface VideoTabProps {
-  resolution: number;
+  /** Null donde no se puede dibujar a más que la consola: no se ofrece (Android, ADR 0080). */
+  resolution: number | null;
   /** La resolución que se pidió para el juego cargado y la que tiene; null si no hay ninguno. */
   opened: { wanted: number; shown: number } | null;
   filter: ImageFilter | null;
@@ -31,7 +32,7 @@ export function VideoTab({ resolution, opened, filter, wide, canWiden, screens, 
   const missing = useMemo(() => needsGpu && !canFilter(), [needsGpu]);
   return (
     <>
-      <fieldset className="video">
+      {resolution !== null && <fieldset className="video">
         <legend>{t.resolution}</legend>
         <Choices name="resolution" options={SCALES} value={resolution} onPick={(n) => onChange({ resolution: n })} />
         <p className="muted">
@@ -39,7 +40,7 @@ export function VideoTab({ resolution, opened, filter, wide, canWiden, screens, 
         </p>
         {opened && opened.wanted !== resolution && opened.shown !== resolution && <p>{t.nextTime}</p>}
         {opened && opened.wanted === resolution && opened.shown < resolution && <p>{t.noResolution}</p>}
-      </fieldset>
+      </fieldset>}
       <fieldset className="video">
         <legend>{t.filter}</legend>
         <Choices name="filter" options={FILTERS.map((id) => [id, t.filters[id ?? 'pixels']])} value={filter} onPick={(id) => onChange({ filter: id })} />

@@ -31,7 +31,7 @@ test('cada lienzo recibe solo su pantalla, y mide los píxeles reales que ocupa'
     [768, 576, false],
     [768, 576, false],
   ]);
-  expect(cards.map((c) => c.of('pixelStorei').filter(([k]) => k !== 'UNPACK_ROW_LENGTH'))).toEqual([
+  expect(cards.map((c) => c.of('pixelStorei').slice(0, 3).filter(([k]) => k !== 'UNPACK_ROW_LENGTH'))).toEqual([
     [['UNPACK_SKIP_PIXELS', 0], ['UNPACK_SKIP_ROWS', 0]],
     [['UNPACK_SKIP_PIXELS', 0], ['UNPACK_SKIP_ROWS', 192]],
   ]);
@@ -42,8 +42,33 @@ test('con una imagen al doble de resolución, cada lienzo recibe su pantalla ent
   const cards = [fakeGl(), fakeGl()];
   paintFiltered({ data: new Uint8ClampedArray(512 * 768 * 4), width: 512, height: 768 } as ImageData, DS, cards.map((c) => canvas(c.gl)), 'lcd');
   expect(cards.map((c) => c.of('texImage2D')[0].slice(3, 5))).toEqual([[512, 384], [512, 384]]);
-  expect(cards[1].of('pixelStorei')).toEqual([['UNPACK_ROW_LENGTH', 512], ['UNPACK_SKIP_PIXELS', 0], ['UNPACK_SKIP_ROWS', 384]]);
+  expect(cards[1].of('pixelStorei').slice(0, 3)).toEqual([['UNPACK_ROW_LENGTH', 512], ['UNPACK_SKIP_PIXELS', 0], ['UNPACK_SKIP_ROWS', 384]]);
   expect(cards[0].of('uniform1f')[0][1]).toBe(2); // la rejilla sigue siendo la de la consola
+});
+
+test('«Líneas suaves» va en tres pasadas: las intermedias, a cuatro veces la consola aunque la imagen no lo esté', () => {
+  const card = fakeGl();
+  const one = [canvas(card.gl)];
+  paintFiltered(image, DS, one, 'soft');
+  paintFiltered(image, DS, one, 'soft');
+  expect(card.of('linkProgram')).toHaveLength(3);
+  expect(card.of('viewport').slice(0, 3)).toEqual([[0, 0, 1024, 768], [0, 0, 1024, 768], [0, 0, 512, 384]]);
+  expect(card.of('drawArrays')).toHaveLength(6);
+  expect(card.of('framebufferTexture2D')).toHaveLength(2); // no se rehacen en cada fotograma
+  // Tras subir la imagen no puede quedar recorte: la textura vacía de la pasada siguiente fallaría.
+  expect(card.of('pixelStorei').slice(3, 6)).toEqual([['UNPACK_ROW_LENGTH', 0], ['UNPACK_SKIP_PIXELS', 0], ['UNPACK_SKIP_ROWS', 0]]);
+});
+
+test('la pantalla que llega con más detalle se enseña también sin filtro; la otra, como siempre', () => {
+  const cards = [fakeGl(), fakeGl()];
+  const canvases = cards.map((c) => canvas(c.gl));
+  const detail = { data: new Uint8Array(1024 * 768 * 2), width: 1024, height: 768 };
+  paintFiltered(image, DS, canvases, 'plain', detail);
+  expect(cards[0].of('texImage2D')).toEqual([['TEXTURE_2D', 0, 'RGB565', 1024, 768, 0, 'RGB', 'UNSIGNED_SHORT_5_6_5', expect.objectContaining({ length: 1024 * 768 })]]);
+  expect(canvases.map((c) => c.hidden)).toEqual([false, true]);
+  paintFiltered(image, DS, canvases, 'xbrz', detail);
+  expect(cards.map((c) => c.of('uniform1f').at(-1)![1])).toEqual([4, 1]);
+  expect(canvases.map((c) => c.hidden)).toEqual([false, false]);
 });
 
 test('el filtro se compila una vez, y otra al cambiar a otro', () => {

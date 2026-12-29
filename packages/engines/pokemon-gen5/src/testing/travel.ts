@@ -4,7 +4,7 @@ import { CodeFinder, fingerprint, GameCaller } from '@ss-link/system-nds';
 import { program } from '../game';
 import { type Field, readField, TILE } from '../overworld/field';
 import { CODE_PART } from '../overworld/game-code';
-import { loadVersions } from '../versions';
+import { type GameVersion, loadVersions } from '../versions';
 
 export interface Place {
   map: number;
@@ -25,17 +25,17 @@ export const versionOf = (match: EngineMatch) => {
   return version;
 };
 
-export function fieldOf(emu: Memory, gamePointer: number): Field | null {
-  const field = readField(emu, 'main', gamePointer);
+export function fieldOf(emu: Memory, version: Pick<GameVersion, 'gamePointer' | 'held'>): Field | null {
+  const field = readField(emu, 'main', version);
   return typeof field === 'string' ? null : field;
 }
 
 /** Pide el viaje y espera a que el jugador pueda moverse allí, o a que salte una escena. False si no llega. */
-export function travelTo(emu: Emulator & Memory, gamePointer: number, to: Place): boolean {
+export function travelTo(emu: Emulator & Memory, version: Pick<GameVersion, 'gamePointer' | 'held'>, to: Place): boolean {
   const run = (frames: number) => {
     for (let i = 0; i < frames; i++) emu.runFrame(false);
   };
-  const field = fieldOf(emu, gamePointer);
+  const field = fieldOf(emu, version);
   if (!field || field.busy) throw new Error('El jugador no está libre en el mapa');
   const warp = new CodeFinder(emu.read('main', CODE_PART)!).only(WARP);
   if (warp === null) throw new Error('No encuentro la función que lleva a otro mapa');
@@ -53,7 +53,7 @@ export function travelTo(emu: Emulator & Memory, gamePointer: number, to: Place)
   emu.write('main', field.eventAt, words(event));
   run(60);
   for (let i = 0; i < 900; i++) {
-    const now = fieldOf(emu, gamePointer);
+    const now = fieldOf(emu, version);
     if (now?.map === to.map && now.event !== event) return true;
     run(1);
   }

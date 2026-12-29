@@ -51,7 +51,8 @@ function charactersIn(emu: Memory, from: number, to: number) {
 
 /** Los amigos en el mapa, para `tools/overworld`. La partida fabricada empieza en la Ruta 1, junto a su cartel. */
 export function friendsTest(match: EngineMatch) {
-  const { gamePointer } = versionOf(match);
+  const version = versionOf(match);
+  const { gamePointer } = version;
   const word = (emu: Memory, at: number) => emu.read('main', { address: at, length: 4 })?.u32(at) ?? 0;
   return {
     program: 'bw',
@@ -80,9 +81,9 @@ export function friendsTest(match: EngineMatch) {
     },
     /** Hablar con un amigo (ADR 0058), con un mapa solo para eso. */
     interaction(emu: Emulator & Memory, ports: PortRegistry) {
-      const overworld = friendsMap({ ports, locale: 'es' }, versionOf(match), () => true);
+      const overworld = friendsMap({ ports, locale: 'es' }, version, () => true);
       const read = () => {
-        const field = readField(emu, 'main', gamePointer);
+        const field = readField(emu, 'main', version);
         if (typeof field === 'string') throw new Error('No hay mapa en marcha');
         const { busy, player, characters } = field;
         return { busy, player, friend: characters.find((c) => c.uid === FIRST)! };

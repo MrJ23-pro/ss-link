@@ -6,7 +6,7 @@ Es otro motor que `pokemon-gen4` porque es otro programa: ni sus huellas ni sus 
 
 - **Blanco y Negro son un programa y dos juegos**, como Diamante y Perla: `games/bw/game.json` tiene los números del programa y `versions/*.json`, los de cada ROM. Nunca «si es Negro». Lo que toques, pruébalo en los dos.
 - `identifyGen5`: huella → código completo («no verificada») → prefijo `IRA`/`IRB`. Blanco 2 y Negro 2 (`IRD`, `IRE`) no son de este motor. Con solo el prefijo (otro idioma) no hay direcciones: el equipo se busca con `scanParty`, de la familia, y la posición y la Pokédex dicen que no se sabe.
-- **Tres punteros fijos**, iguales en `IRAS` y en `IRBS` (el tercero, `battlePointer`, en `BATTLE`):
+- **Tres punteros fijos**, iguales en `IRAS` y en `IRBS` (en `IRBF`, la Negra francesa, `0x40` antes, y con ellos `held`, los botones que se pulsan; las direcciones de este documento son las de las españolas) (el tercero, `battlePointer`, en `BATTLE`):
   - `savePointer` (`0x02146128`) señala a quien gestiona la partida guardada; en `+0x98` está el puntero a su copia, que tiene **la forma del archivo** (los desplazamientos de PKHeX valen tal cual). La hay desde la pantalla de título, con lo último guardado.
   - `gamePointer` (`0x02146208`) señala los datos del juego en marcha. Es nulo en el título, en la introducción y tras reiniciar con L+R+START+SELECT: por eso no hace falta distinguir una posición vieja.
   - Lo que señalan salió siempre en el mismo sitio (la copia de la partida en `0x0221BB6C`), en los dos juegos, con partida nueva y con «Continuar». Se sigue el puntero igualmente: está en memoria dinámica.
@@ -68,6 +68,8 @@ Es otro motor que `pokemon-gen4` porque es otro programa: ni sus huellas ni sus 
 - El código lleva los nombres de sus archivos fuente (`fieldmap.c`, `printsys.c`…), que se pasan al reservar memoria: buscar quién usa cada nombre lleva a sus funciones.
 
 ## Pruebas con el juego
+
+En `IRBF`, comprobado con las herramientas: `names`, `wild`, `sprites`, `states`, `saves`, `story`, `overworld` con `--dialogo --interaccion`, `rematch` (`ganar,no,sin-app`), de `duo-battle` `ganar`, `sala`, `salvaje`, `reparto` y `tope`, y de `reto.ts` `individual --exp` y `sala --hablando`. Sin comprobar: con una española en la misma sala. El plan que fabrica la partida no vale tal cual para ella: sus textos son más largos y las pulsaciones se descuadran.
 
 `src/testing.ts` tiene las ayudas de `tools/` con los nombres de las de `pokemon-gen4`; las que faltan se declaran con su motivo, y `tools/engines.ts` no compila si falta alguna.
 

@@ -100,9 +100,10 @@ const BOX = { at: 0x400, count: 30, mon: 136 };
 const PARTY = { count: 4, mons: 8, max: 6 };
 
 export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityRegistry, match: EngineMatch) {
-  const { gamePointer, ...version } = versionOf(match);
+  const version = versionOf(match);
+  const { gamePointer } = version;
   const save = () => {
-    const at = saveAt(emu.read('main')!, { gamePointer, ...version });
+    const at = saveAt(emu.read('main')!, version);
     if (at === null) throw new Error('No se encuentra la partida');
     return at;
   };
@@ -119,7 +120,7 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
     throw new Error('Un Pokémon del equipo no se puede leer');
   };
   const change = (slot: number, how: (raw: Uint8Array) => Uint8Array) => emu.write('main', monAt(slot), how(team()[slot]));
-  const field = () => fieldOf(emu, gamePointer);
+  const field = () => fieldOf(emu, version);
   const setBadges = (bits: number) => emu.write('main', save() + program.story.badges, Uint8Array.of(bits));
 
   const word = (at: number) => new DataView(read(at, 4).buffer).getUint32(0, true);
@@ -265,7 +266,7 @@ export function gameCommands(emu: Emulator & Memory, capabilities: CapabilityReg
       case 'intro': return Buffer.from(read(setup() + 8, 20)).toString('hex');
       case 'travel': {
         const { map, x, y, height, facing } = o as unknown as Place;
-        if (!travelTo(emu, gamePointer, { map, x, y, height, facing })) throw new Error('El jugador no ha llegado al otro mapa');
+        if (!travelTo(emu, version, { map, x, y, height, facing })) throw new Error('El jugador no ha llegado al otro mapa');
         return null;
       }
       case 'where': {

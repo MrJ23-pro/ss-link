@@ -10,12 +10,13 @@ import { loadVersions, parseVersions } from './versions';
 const WHITE = '2e0eb8546fd022af29f132858661d0d538dd4d06';
 const BLACK = 'ba75914b99e1558f217ed082fbac9e86f2021a30';
 const rom = (sha1: string, gameCode: string) => ({ sha1, header: { title: 'POKEMON', gameCode }, systemId: 'nds' });
-const GAMES: [string, string, string][] = [['white', 'IRAS', WHITE], ['black', 'IRBS', BLACK]];
+const BLACK_FR = 'a559da54839663d8f8f3f03382e5665a61873d22';
+const GAMES: [string, string, string, string][] = [['white', 'IRAS', WHITE, 'white-es'], ['black', 'IRBS', BLACK, 'black-es'], ['black', 'IRBF', BLACK_FR, 'black-fr']];
 
 describe('identificación (ADR 0008)', () => {
-  test.each(GAMES)('%s por huella, por código y por prefijo', (gameId, code, sha1) => {
-    expect(gen5Engine.identify(rom(sha1, code))).toMatchObject({ engineId: 'pokemon-gen5', gameId, level: 'exact', versionId: `${gameId}-es` });
-    expect(gen5Engine.identify(rom('0', code))).toMatchObject({ gameId, level: 'code', versionId: `${gameId}-es`, label: expect.stringContaining('(no verificada)') });
+  test.each(GAMES)('%s por huella, por código y por prefijo', (gameId, code, sha1, versionId) => {
+    expect(gen5Engine.identify(rom(sha1, code))).toMatchObject({ engineId: 'pokemon-gen5', gameId, level: 'exact', versionId });
+    expect(gen5Engine.identify(rom('0', code))).toMatchObject({ gameId, level: 'code', versionId, label: expect.stringContaining('(no verificada)') });
     expect(gen5Engine.identify(rom('0', `${code.slice(0, 3)}O`))).toMatchObject({ gameId, level: 'prefix', versionId: null });
   });
 
@@ -29,9 +30,10 @@ describe('identificación (ADR 0008)', () => {
   });
 
   test('una dirección mal escrita en los datos de una versión no pasa', () => {
-    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId: 'white', gameCode: 'IRAS', language: 'es', savePointer: '0x02146128', gamePointer: '0x02146208', battlePointer: '0x021F6358', outbreaks: [[317, 83]] };
+    const raw = { id: 'v', label: 'V', sha1: 'ABC', gameId: 'white', gameCode: 'IRAS', language: 'es', savePointer: '0x02146128', gamePointer: '0x02146208', battlePointer: '0x021F6358', held: '0x02215F88', outbreaks: [[317, 83]] };
     expect(parseVersions([raw])[0]).toMatchObject({ sha1: 'abc', savePointer: 0x02146128 });
     expect(() => parseVersions([{ ...raw, gamePointer: '' }])).toThrow(/gamePointer/);
+    expect(() => parseVersions([{ ...raw, held: '' }])).toThrow(/held/);
     expect(() => parseVersions([{ ...raw, savePointer: '0' }])).toThrow(/savePointer/);
     expect(() => parseVersions([{ ...raw, gameCode: 'IRBS' }])).toThrow(/gameId/);
     expect(() => parseVersions([{ ...raw, outbreaks: [[317]] }])).toThrow(/outbreaks/);

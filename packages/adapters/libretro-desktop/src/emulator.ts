@@ -78,7 +78,7 @@ export class LibretroEmulator implements Emulator, Memory {
       video: (rgba, width, height) => this.videoCb({ rgba, width, height }),
       audio: (samples) => this.audioCb(samples),
       input: (port, device, index, id) => inputValue(this.input, port, device, index, id),
-    }, new CoreOptions(profile.options(this.hardware || !profile.hiddenGl ? (options.resolution ?? 1) : 1)), this.hardware);
+    }, new CoreOptions({ ...profile.options(this.hardware || !profile.hiddenGl ? (options.resolution ?? 1) : 1), ...this.hardware?.options }), this.hardware);
     this.clock = profile.clock(this.core);
     this.memory = memoryMap[0] ? profile.memory(this.core, memoryMap[0]) : null;
     this.save = profile.save(this.core, dirs.save);

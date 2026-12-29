@@ -5,12 +5,18 @@ import type { Picked } from '../node/imports';
 interface Native {
   pickFile(id: number): void;
   saveFile(id: number, path: string, name: string): void;
+  /** ¿Hay otra pantalla donde poner una ventana? */
+  hasSecondScreen(): boolean;
 }
 
 declare global {
   interface Window {
     SslinkAndroid: Native;
     sslinkAnswer(id: number, json: string): void;
+    /** `MainActivity` avisa de que se ha puesto o quitado una pantalla. */
+    sslinkScreens(): void;
+    /** La ventana de la segunda pantalla ya ha cargado (second.ts). */
+    sslinkSecondReady?(where: Window): void;
   }
 }
 

@@ -223,7 +223,8 @@ export class LibretroCore {
     // Aquí y no en `video`: allí se está dentro de una llamada del núcleo (ver hidden-gl.ts).
     const { width, height } = this.rendered;
     this.rendered = null;
-    this.cb.video(this.hardware!.read(width, height), width, height);
+    const image = this.hardware!.read(width, height);
+    this.cb.video(image.rgba, image.width, image.height);
   }
 
   /** Copia de una zona de memoria del núcleo, o de un trozo. 0 = guardado, 2 = RAM principal. Null si no hay o no cabe. */

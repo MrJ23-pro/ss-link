@@ -24,6 +24,7 @@ export const es = {
     'platinum-es': 'Pokémon Edición Platino (España)',
     'soul-silver-es': 'Pokémon Edición Plata SoulSilver (España)',
     'black-es': 'Pokémon Edición Negra (España)',
+    'black-fr': 'Pokémon Version Noire (France)',
     'white-es': 'Pokémon Edición Blanca (España)',
     'x-eu': 'Pokémon X (Europa)',
     'y-eu': 'Pokémon Y (Europa)',
@@ -226,9 +227,9 @@ export const es = {
     nextTime: 'Se verá la próxima vez que abras un juego.',
     noResolution: 'Este equipo no puede con más resolución: se ve a la de la consola.',
     filter: 'Filtro de imagen',
-    filters: { pixels: 'Píxeles', smooth: 'Suave', xbrz: 'xBRZ', lcd: 'LCD' },
+    filters: { pixels: 'Píxeles', smooth: 'Suave', soft: 'Líneas suaves', xbrz: 'xBRZ', lcd: 'LCD' },
     filterHint:
-      'Cómo se amplía la imagen del juego. «Píxeles» la deja tal cual, «Suave» la difumina un poco, «xBRZ» redibuja los bordes y «LCD» imita la ' +
+      'Cómo se amplía la imagen del juego. «Píxeles» la deja tal cual, «Suave» la difumina un poco, «Líneas suaves» quita los escalones de los bordes, «xBRZ» redibuja los bordes y «LCD» imita la ' +
       'rejilla de la pantalla de la consola.',
     noFilter: 'Este equipo no puede con este filtro: se ve como «Píxeles».',
     wide: 'Panorámica',

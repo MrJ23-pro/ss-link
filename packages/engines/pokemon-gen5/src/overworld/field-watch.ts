@@ -2,6 +2,7 @@
 // funciones encontradas.
 import type { Memory } from '@ss-link/core';
 import { type Field, readField } from './field';
+import type { GameVersion } from '../versions';
 import { CODE_PART, findGameCode, type GameCode } from './game-code';
 
 /** El código se carga con el mapa: se busca un rato y, si no está, es que este juego es otro. */
@@ -19,7 +20,7 @@ export interface FieldWatch {
   unknown(): boolean;
 }
 
-export function watchField(memory: Memory, region: string, gamePointer: number): FieldWatch {
+export function watchField(memory: Memory, region: string, version: Pick<GameVersion, 'gamePointer' | 'held'>): FieldWatch {
   let code: GameCode | null = null;
   let searches = 0;
   let lastSearch = -Infinity;
@@ -38,7 +39,7 @@ export function watchField(memory: Memory, region: string, gamePointer: number):
 
   return {
     read() {
-      const field = readField(memory, region, gamePointer);
+      const field = readField(memory, region, version);
       const found = typeof field === 'string' ? null : field;
       trusted ||= found !== null;
       doubtSince = trusted || field === 'none' ? null : (doubtSince ?? Date.now());

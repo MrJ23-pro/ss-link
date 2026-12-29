@@ -75,16 +75,21 @@ export class Input {
     else this.update();
   }
 
-  /** `canvas` enseña la pantalla táctil: `area` es su sitio dentro de la imagen completa, que mide `frame`. */
+  /** `canvas` enseña la pantalla táctil: `area` es su sitio dentro de la imagen completa, que mide `frame`. Puede estar en otra ventana. */
   touch(canvas: HTMLElement, area: ScreenArea, frame: { width: number; height: number }): Disposable {
-    const attached = new AbortController();
-    const signal = AbortSignal.any([this.listening.signal, attached.signal]);
+    const own = canvas.ownerDocument.defaultView;
+    const around = own && own !== window ? own : this.target;
+    const remove: (() => void)[] = [];
     const release = () => {
       if (!this.pointer.pressed) return;
       this.pointer.pressed = false;
       this.changed();
     };
-    const on = (target: EventTarget, type: string, cb: (e: MouseEvent) => void) => target.addEventListener(type, (e) => cb(e as MouseEvent), { signal });
+    const on = (target: EventTarget, type: string, cb: (e: MouseEvent) => void) => {
+      const listener = cb as EventListener;
+      target.addEventListener(type, listener);
+      remove.push(() => target.removeEventListener(type, listener));
+    };
     on(canvas, 'mousedown', (e) => {
       if (e.button !== 0) return;
       this.move(e, canvas, area, frame);
@@ -92,20 +97,22 @@ export class Input {
       this.changed();
     });
     // En toda la ventana: al arrastrar fuera del lienzo, el lápiz se queda en el borde.
-    on(this.target, 'mousemove', (e) => {
+    on(around, 'mousemove', (e) => {
       if (!this.pointer.pressed) return;
       this.move(e, canvas, area, frame);
       this.changed();
     });
-    on(this.target, 'mouseup', (e) => {
+    on(around, 'mouseup', (e) => {
       if (e.button === 0) release();
     });
-    return {
-      dispose: () => {
-        attached.abort();
-        release();
-      },
+    const dispose = () => {
+      remove.splice(0).forEach((off) => off());
+      release();
     };
+    const { signal } = this.listening;
+    signal.addEventListener('abort', dispose);
+    remove.push(() => signal.removeEventListener('abort', dispose));
+    return { dispose };
   }
 
   dispose(): void {
