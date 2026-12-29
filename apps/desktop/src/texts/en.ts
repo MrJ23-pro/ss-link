@@ -29,6 +29,7 @@ export const en: Texts = {
     'black-fr': 'Pokémon Black (France)',
     'white-es': 'Pokémon White (Spain)',
     'x-eu': 'Pokémon X (Europe)',
+    'alpha-sapphire-eu': 'Pokémon Alpha Sapphire (Europe, Rev 2)',
     'y-eu': 'Pokémon Y (Europe)',
   },
   unverifiedVersion: (version) => `${version} (unverified)`,

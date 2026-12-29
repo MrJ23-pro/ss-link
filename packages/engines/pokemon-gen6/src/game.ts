@@ -1,7 +1,9 @@
 import type { EngineGame } from '@ss-link/core';
+import iconsORAS from './icons-oras.json';
+import iconsXY from './icons-xy.json';
 
 const covers = 'https://images.wikidexcdn.net/mwuploads/wikidex/';
-/** Los juegos del motor. X e Y son el mismo programa (ADR 0008); Rubí Omega y Zafiro Alfa, otro, que aún no se lee. */
+/** Los juegos del motor. X e Y son un mismo programa (ADR 0008), y Rubí Omega y Zafiro Alfa, otro. */
 export const games: readonly EngineGame[] = [
   { id: 'x', name: 'Pokémon X', prefixes: ['EKJ'], coverUrl: covers + '8/81/latest/20130621162341/Pokémon_X_Carátula.png' },
   { id: 'y', name: 'Pokémon Y', prefixes: ['EK2'], coverUrl: covers + '6/6f/latest/20130621162348/Pokémon_Y_Carátula.png' },
@@ -9,11 +11,8 @@ export const games: readonly EngineGame[] = [
   { id: 'alpha-sapphire', name: 'Pokémon Zafiro Alfa', prefixes: ['ECL'], coverUrl: covers + 'a/a6/latest/20150827181525/Carátula_Pokémon_Zafiro_Alfa.png' },
 ];
 
-/**
- * Se identifican para poder jugarlos, pero nada de este motor vale para ellos: ni las direcciones de la memoria ni los sitios
- * de la ROM son los de X e Y.
- */
-export const UNREAD: readonly string[] = ['omega-ruby', 'alpha-sapphire'];
+/** Los del segundo programa. De ellos solo se hace lo que cabe en `Layout`: el resto del motor es de X e Y. */
+export const ORAS: readonly string[] = ['omega-ruby', 'alpha-sapphire'];
 
 /** Cómo son por dentro los objetos del programa de X e Y. Dónde empiezan, en `versions/*.json`. */
 export const program = {
@@ -134,6 +133,17 @@ export const program = {
     heaps: { root: 0x1400_0038, needs: { 0x14b: 0x34000, 0x14c: 0x24000 } as Record<number, number> },
     /** Huecos que se le dejan siempre al juego: al entrar en una zona crea a los suyos, y sin sitio se para. */
     spare: 6,
+    /** Las funciones a las que se llama, por sus primeras instrucciones. Qué hace cada una, en `overworld/commands.ts`. */
+    functions: {
+      create: 'e92d41f0 e1a04000 e2847b06',
+      remove: 'e92d40f0 e1a04000 e3a01001 e59008ac',
+      place: 'e92d4010 e1a04000 ec910a08 e28000e8',
+      turn: 'e92d4070 e1a04000 e1a05001 e2841028',
+      tread: 'e92d40f0 e1a04000 e3e00000 ed2d8b02 e24dd084',
+      shade: 'e52d4004 e59018ac e2802b02',
+      shadow: 'e92d4010 e1a04000 e59f3080 e59418ac',
+      animate: 'e92d4070 e3520008 e1a04000',
+    },
   },
   /**
    * La historia compartida (ADR 0030). `blocks`: los bloques de la partida donde está, con su número y su sitio en el archivo
@@ -210,8 +220,8 @@ export const archives = {
   texts: { move: { file: 13, count: 618 }, ability: { file: 34, count: 189 }, item: { file: 96, count: 718 }, place: { file: 72, count: 170 } },
   /** Los datos de cada mapa; `table`, el archivo que junta los de todos, de `size` bytes cada uno, con el número de su sitio en `place`, el de su trozo de mundo en `matrix` y, en `sky`, si está al aire libre. */
   maps: { archive: 'a/0/1/2', table: 360, count: 360, size: 56, place: 0x1c, placeMask: 0x1ff, matrix: 0x02, sky: 0x20, skyFlag: 0x2000 },
-  /** Los iconos. Cuál es el de cada Pokémon lo dice el código del juego (`0x0053EA98`): está copiado en `icons.json`. */
-  icons: 'a/0/9/3',
+  /** Los iconos. Cuál es el de cada Pokémon lo dice el código del juego (`0x0053EA98`): está copiado en `icons-*.json`. */
+  icons: { archive: 'a/0/9/3', egg: 944, of: iconsXY },
 } as const;
 
 /** Las listas de los que están al acecho (arbustos, sombras y techos): cada una, siete huecos con especie, nivel y tanto por ciento. */
@@ -250,3 +260,72 @@ export const mapItems = {
   /** Las marcas de la partida, de un bit, en los datos de la partida. Las primeras son de un momento, y las de `daily` se borran cada día. */
   flags: { at: 0x1343c, count: 0xd00, temporary: 100, daily: { from: 2960, to: 3120 }, hidden: 1100 },
 } as const;
+
+/** Con los mismos nombres, los números de otro programa. */
+type Same<T> = T extends number ? number : T extends string ? string : { readonly [K in keyof T]: Same<T[K]> };
+
+/**
+ * Lo que cambia de un programa a otro en lo que se hace con los dos: el equipo, dónde está el jugador, los amigos en el mapa y los
+ * nombres. Lo que no está aquí y usan esas piezas (`running`, `pokemon`, `event`, `tile`…) es igual en los cuatro juegos.
+ */
+/** El icono de cada especie, el de cada una de sus formas y el de la hembra, donde cambia. */
+interface Icons {
+  normal: number[];
+  forms: Partial<Record<number, number[]>>;
+  female: Partial<Record<number, number>>;
+}
+
+export interface Layout {
+  world: string;
+  player: Same<typeof program.player>;
+  map: Same<Omit<typeof program.map, 'looks' | 'heaps' | 'functions'>> & {
+    /** Null la que ese programa no tiene aparte. */
+    functions: Record<Exclude<keyof typeof program.map.functions, 'shadow'>, string> & { shadow: string | null };
+    looks: Partial<Record<number, 'boy' | 'girl'>>;
+    heaps: { root: number; needs: Readonly<Record<number, number>> };
+  };
+  streets: typeof streets;
+  archives: { messages: Partial<Record<number, string>>; texts: Same<typeof archives.texts>; maps: Same<typeof archives.maps>; icons: { archive: string; egg: number; of: Icons } };
+}
+
+const xy: Layout = { world: program.world, player: program.player, map: program.map, streets, archives };
+
+/**
+ * Rubí Omega y Zafiro Alfa: el mismo motor de juego, con algunas cosas corridas de sitio. Se comparó con X e Y función a función y
+ * mirando la memoria con el juego en marcha.
+ */
+const oras: Layout = {
+  world: 'hoenn',
+  player: { ...program.player, at: 0x7cc },
+  map: {
+    ...program.map,
+    camera: 0x14,
+    matrix: 0xb80,
+    slots: 0x369c,
+    slotCount: 0x36a0,
+    character: { ...program.map.character, size: 0xab0, action: 0x904, facing: 0x906, actionState: 0x908, drawing: 0x98c },
+    looks: { 172: 'boy', 171: 'girl' },
+    /** Bruno y Aura como rivales, por su número propio: el 122, el de los mapas, es el del otro sexo que el jugador. */
+    models: { boy: 315, girl: 314 },
+    /** El `0x5d` es el de los modelos: cada uno ocupa 0x5C000, una sola vez, y se le deja al juego otro tanto. */
+    heaps: { ...program.map.heaps, needs: { 0x5d: 0x10_0000, 0x159: 0x34000, 0x15a: 0x24000 } },
+    functions: {
+      ...program.map.functions,
+      create: 'e92d41f0 e1a04000 e2847a03 e2877ec2',
+      remove: 'e92d40f0 e1a04000 e3a01001 e59008b4',
+      tread: 'e92d4070 e1a04000 ed2d8b02 e24ddf7e',
+      shade: 'e52d4004 e59018b4 e2802b02',
+      shadow: null,
+    },
+  },
+  streets: {},
+  archives: {
+    messages: { 1: 'a/0/7/1', 2: 'a/0/7/3', 3: 'a/0/7/4', 4: 'a/0/7/5', 5: 'a/0/7/6', 7: 'a/0/7/7', 8: 'a/0/7/8' },
+    texts: { move: { file: 14, count: 622 }, ability: { file: 37, count: 192 }, item: { file: 114, count: 776 }, place: { file: 90, count: 356 } },
+    maps: { ...archives.maps, archive: 'a/0/1/3', table: 536, count: 536 },
+    /** Su tabla está en `0x0057D650`. */
+    icons: { archive: 'a/0/9/1', egg: 973, of: iconsORAS },
+  },
+};
+
+export const layoutOf = (gameId: string): Layout => (ORAS.includes(gameId) ? oras : xy);

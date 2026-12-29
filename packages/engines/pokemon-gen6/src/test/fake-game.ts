@@ -5,6 +5,15 @@ import { loadVersions } from '../versions';
 const MAIN = { name: 'main', base: 0x0010_0000, size: 0x3ff0_0000 };
 const version = loadVersions()[0]; // los dos juegos llevan las mismas direcciones
 
+/** Lo que cambia de sitio de X e Y a Rubí Omega y Zafiro Alfa, escrito aparte a propósito para no repetir los errores del motor. */
+export const XY = {
+  version, snapshot: 0x7e4, camera: 0x18, matrix: 0xb94, slots: 0x1490, size: 0xaa8, action: 0x8fc, facing: 0x8fe, state: 0x900, drawing: 0x97c, boy: 2, heaps: [0x14b, 0x14c],
+};
+export type Shape = typeof XY;
+export const ORAS: Shape = {
+  version: loadVersions().find((v) => v.gameId === 'alpha-sapphire')!, snapshot: 0x7cc, camera: 0x14, matrix: 0xb80, slots: 0x369c, size: 0xab0, action: 0x904, facing: 0x906, state: 0x908, drawing: 0x98c, boy: 172, heaps: [0x159, 0x15a],
+};
+
 const LIST = 0x012b_6000;
 const HOLDER = 0x08c6_1a78;
 const CONTEXT = 0x08c6_705c;
@@ -14,7 +23,6 @@ const MONS = 0x08ce_1ca8;
 const FIELD_DATA = 0x0818_20f0;
 export const CONTROLLER = 0x084b_fc14;
 const PLAYER = 0x08d0_591c;
-export const SNAPSHOT = FIELD_DATA + 0x7e4;
 
 export interface Place {
   map: number;
@@ -28,8 +36,13 @@ export class FakeGame {
   /** Cuántas veces se ha pedido la región entera: en la 3DS no la hay (ADR 0074). */
   whole = 0;
 
+  /** Donde está la copia de cómo va el jugador. */
+  readonly snapshot: number;
+
   /** Como en el mapa, con un equipo. */
-  constructor() {
+  constructor(readonly shape: Shape = XY) {
+    const { version } = shape;
+    this.snapshot = FIELD_DATA + shape.snapshot;
     this.w32(version.modulesPointer, LIST);
     this.w32(version.gamePointer, HOLDER);
     this.w32(HOLDER + 0x1c, CONTEXT);
@@ -40,7 +53,7 @@ export class FakeGame {
     this.language(7);
     this.put(GAME_DATA + 0x1343c, new Uint8Array(0x1a0));
     // Los ocultos, que están en el programa: ninguno en los mapas de las pruebas.
-    this.put(version.hiddenItems, Array.from({ length: 151 }, (_, i) => [i, 0, i + 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 128, 0]).flat());
+    if (version.hiddenItems) this.put(version.hiddenItems, Array.from({ length: 151 }, (_, i) => [i, 0, i + 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 128, 0]).flat());
     this.modules('DllField');
     this.place({ map: 259, x: 459, y: 467 });
   }
@@ -61,7 +74,7 @@ export class FakeGame {
     mons.forEach((mon, i) => {
       const at = MONS + i * 0x1e4;
       this.w32(PARTY + i * 4, at);
-      this.w32(at, version.pokemonClass);
+      this.w32(at, this.shape.version.pokemonClass);
       this.w32(at + 4, at + 0x40);
       this.w32(at + 8, at + 0x198);
       this.put(at + 0x40, mon.subarray(0, 232));
@@ -98,29 +111,29 @@ export class FakeGame {
 
   /** El jugador, en el centro de su casilla. */
   place({ map, x, y }: Place) {
-    this.w32(SNAPSHOT + 0x14, CONTROLLER);
+    this.w32(this.snapshot + 0x14, CONTROLLER);
     this.w32(CONTROLLER + 0x0c, PLAYER);
-    this.w32(PLAYER, version.characterClass);
-    this.w32(SNAPSHOT + 0x18, map);
-    [x * 18 + 9, 147, y * 18 + 9].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
+    this.w32(PLAYER, this.shape.version.characterClass);
+    this.w32(this.snapshot + 0x18, map);
+    [x * 18 + 9, 147, y * 18 + 9].forEach((v, i) => this.f32(this.snapshot + 0x38 + i * 4, v));
   }
 
   /** Al volver de un combate, el mapa está cargado y la posición aún no. */
-  blankPlace = () => this.put(SNAPSHOT + 0x18, new Uint8Array(0x30));
+  blankPlace = () => this.put(this.snapshot + 0x18, new Uint8Array(0x30));
 
   /** El cuelgue de Luminalia (#445): el mapa está puesto y el jugador se queda en su esquina. */
   lostPlace(map: number) {
     this.place({ map, x: 0, y: 0 });
-    [0, 0.5, 0].forEach((v, i) => this.f32(SNAPSHOT + 0x38 + i * 4, v));
+    [0, 0.5, 0].forEach((v, i) => this.f32(this.snapshot + 0x38 + i * 4, v));
   }
 
   /** Al cruzar una puerta, el personaje deja de existir un momento. */
-  noPlayer = () => this.w32(SNAPSHOT + 0x14, 0);
+  noPlayer = () => this.w32(this.snapshot + 0x14, 0);
 
   /** Un reinicio de la consola. */
   reset() {
-    this.w32(version.gamePointer, 0);
-    this.w32(version.modulesPointer, 0);
+    this.w32(this.shape.version.gamePointer, 0);
+    this.w32(this.shape.version.modulesPointer, 0);
   }
 
   otherProgram = () => this.w32(GAME_DATA, 0x1234_5678);

@@ -3,7 +3,7 @@
 import { type Memory, unavailable, type Unavailable } from '@ss-link/core';
 import { MAX_SPECIES_GEN6, Party6, type Pokedex, type PartyReader, type PositionReader } from '@ss-link/family-pokemon';
 import { loadedModules, moduleSegment } from '@ss-link/system-3ds';
-import { archives, mapItems, program, streets } from './game';
+import { mapItems, program } from './game';
 import type { Texts } from './texts';
 import type { GameVersion } from './versions';
 
@@ -39,7 +39,7 @@ export function readLanguage(game: Game): number | null {
   const at = running(game);
   const data = typeof at === 'number' && follow(game, at + program.gameData);
   const language = data && bytes(game, data + program.language, 1)?.[0];
-  return language && language in archives.messages ? language : null;
+  return language && language in game.version.layout.archives.messages ? language : null;
 }
 
 /** El mapa de la zona cargada, que también se sabe en un combate, o null. */
@@ -130,7 +130,7 @@ type Position = Exclude<ReturnType<PositionReader['read']>, Unavailable>;
 
 /** La copia de cómo está el jugador que lleva la pieza del mapa, quien lo mueve y su personaje, o null si aún no lo tiene puesto. */
 export function playerCopy(game: Game, field: number): { view: DataView; controller: number; character: number } | null {
-  const { player } = program;
+  const { player } = game.version.layout;
   const data = moduleSegment(game.memory, game.region, field, 'data');
   const copy = data && bytes(game, data.address + player.at, player.size);
   if (!copy) return null;
@@ -143,13 +143,13 @@ export function playerCopy(game: Game, field: number): { view: DataView; control
 
 /** Dónde está el jugador según la pieza del mapa, null si aún no lo tiene puesto, o `lost`: en una calle de Luminalia, sin sitio (#445). */
 function placeIn(game: Game, field: number): Position | 'lost' | null {
-  const { player, tile, world } = program;
+  const { player, world, streets } = game.version.layout;
   const view = playerCopy(game, field)?.view;
   if (!view) return null;
   const [x, height, z] = [0, 4, 8].map((o) => view.getFloat32(player.position + o, true));
   // Al volver de un combate y en algunas escenas está todo a cero. El mapa 0 es de verdad: lo que no puede ser es la posición.
   if (!x && !height && !z) return null;
-  const [column, row] = [x, z].map((v) => Math.floor(v / tile));
+  const [column, row] = [x, z].map((v) => Math.floor(v / program.tile));
   const inMap = (v: number) => v >= 0 && v <= MAX_TILE; // NaN tampoco pasa
   if (!inMap(column) || !inMap(row)) return null;
   const mapId = view.getUint16(player.map, true);

@@ -4,8 +4,7 @@ import type { Vec3 } from '@ss-link/system-3ds';
 import { program } from '../game';
 import { bytes, type Game, modules, playerCopy } from '../readers';
 
-const { player: PLAYER, controller: CONTROLLER, event: EVENT, map: MAP } = program;
-const C = MAP.character;
+const { controller: CONTROLLER, event: EVENT } = program;
 
 export interface MapCharacter {
   at: number;
@@ -61,7 +60,7 @@ const viewOf = (raw: Uint8Array | null) => raw && new DataView(raw.buffer, raw.b
 const vector = (view: DataView, at: number): Vec3 => [view.getFloat32(at, true), view.getFloat32(at + 4, true), view.getFloat32(at + 8, true)];
 /** Los lados a los que se puede mirar, por su número: X y Z en el mapa. Los cuatro últimos, en diagonal. */
 export const WAYS = [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
-/** Más huecos de los que hay en X e Y (32): si dice más, no es el gestor. */
+/** Más huecos de los que hay (32): si dice más, no es el gestor. */
 const MAX_SLOTS = 64;
 
 /** Hacia dónde mira en el mapa. `down`: por un raíl, dónde queda su «abajo». */
@@ -74,6 +73,8 @@ function headingOf(facing: number, down: readonly [number, number] | null): read
 
 /** Null: no hay mapa, o el jugador aún no está puesto en él. */
 export function readField(game: Game): Field | null {
+  const { player: PLAYER, map: MAP } = game.version.layout;
+  const C = MAP.character;
   const at = modules(game).get(program.fieldModule);
   const copy = at === undefined ? null : playerCopy(game, at);
   if (!copy) return null;

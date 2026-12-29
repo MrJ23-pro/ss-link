@@ -29,6 +29,7 @@ export const es = {
     'black-fr': 'Pokémon Version Noire (France)',
     'white-es': 'Pokémon Edición Blanca (España)',
     'x-eu': 'Pokémon X (Europa)',
+    'alpha-sapphire-eu': 'Pokémon Saphir Alpha (Europe, Rev 2)',
     'y-eu': 'Pokémon Y (Europa)',
   },
   unverifiedVersion: (version: string) => `${version} (no verificada)`,

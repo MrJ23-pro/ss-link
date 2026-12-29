@@ -1,11 +1,12 @@
 import { CapabilityRegistry, type CoreEvents, type Emulator, EMULATOR, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { type Actor, BATTLE, type BattleReader, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, type BattleReader, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, GAME_TEXT, type GameText, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REMATCH, REPEL, type SpriteReader, SPRITES, STORY, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
 import { gen6Engine } from './index';
-import { FakeGame, GAME_DATA } from './test/fake-game';
+import { FakeGame, GAME_DATA, ORAS } from './test/fake-game';
 import { BLOCK, FakeMap } from './test/fake-map';
+import { archive, icon, list } from './test/fake-rom';
 import { FakeStory } from './test/fake-story';
 import { loadVersions, parseVersions } from './versions';
 
@@ -51,16 +52,64 @@ function open(game: FakeGame | null = new FakeGame(), identity = rom(Y, 'EK2A'),
   const read = <T>(cap: { read(): T } | { unavailable: true; reason: string }) => ('read' in cap ? cap.read() : cap);
   return { party: () => read(capabilities.get(PARTY)), position: () => read(capabilities.get(POSITION)), capabilities, ports, dispose: () => active.dispose() };
 }
-describe('Rubí Omega y Zafiro Alfa: se juegan, pero aún no se leen', () => {
-  test.each([['omega-ruby', 'ECRA'], ['alpha-sapphire', 'ECLA']])('%s se reconoce por su código', (gameId, code) => {
-    expect(gen6Engine.identify(rom('0', code))).toMatchObject({ gameId, level: 'prefix', versionId: null });
+describe('Rubí Omega y Zafiro Alfa', () => {
+  const AS = '5eb9ee07f3dba39da4da375266d6c5cdbebf048f';
+  test('Zafiro Alfa europeo se reconoce; de lo demás aún no hay datos', () => {
+    expect(gen6Engine.identify(rom(AS, 'ECLA'))).toMatchObject({ gameId: 'alpha-sapphire', level: 'exact', versionId: 'alpha-sapphire-eu' });
+    expect(gen6Engine.identify(rom('0', 'ECRA'))).toMatchObject({ gameId: 'omega-ruby', level: 'prefix', versionId: null });
   });
 
-  test('todo lo que da el motor dice que falta, sin leer la memoria ni la ROM con los sitios de X e Y', () => {
-    const game = new FakeGame();
-    game.party([rawPk6({ species: 653 })]);
-    const session = open(game, rom('0', 'ECLA'), 'es', new Uint8Array(0x1000));
-    for (const key of [PARTY, POSITION, BATTLE, OVERWORLD, DUO_BATTLE, EXP_SHARE, INSTANT_TEXT, LEVEL_CAP, PARTY_CARE, POKEDEX, REPEL, STORY, LEARNSETS, SPRITES, WILD_ENCOUNTERS, MAP_ITEMS, REMATCH]) expect(session.capabilities.get<unknown>(key)).toEqual(absent('Rubí Omega y Zafiro Alfa'));
+  // Es lo que mira el panel de amigos para decir que el otro juega a otro juego.
+  test('el id de cada versión es el de su juego y la región', () => {
+    for (const { id, gameId } of loadVersions()) expect(id.replace(/-[^-]+$/, '')).toBe(gameId);
+  });
+
+  test('el equipo y la posición, en Hoenn', () => {
+    const game = new FakeGame(ORAS);
+    game.party([rawPk6({ species: 258 })]);
+    game.place({ map: 6, x: 94, y: 172 });
+    const { party, position } = open(game, rom(AS, 'ECLA'));
+    expect(party()).toMatchObject({ mons: [{ generation: 6, species: 258 }] });
+    expect(position()).toEqual({ world: 'hoenn', mapId: 6, x: 94, y: 172 });
+  });
+
+  test('los nombres y los exteriores salen de sus sitios de la ROM', async () => {
+    const table = new Uint8Array(536 * 56);
+    new DataView(table.buffer).setUint16(6 * 56 + 2, 8, true);
+    new DataView(table.buffer).setUint16(6 * 56 + 0x1c, 0x4aa, true);
+    new DataView(table.buffer).setUint16(6 * 56 + 0x20, 0x6c01, true);
+    const file = cartridge({
+      program: { code: { from: 0x0010_0000, pages: 0x43c, size: BLOCK - 0x0010_0000 }, data: { from: 0x005a_6000, pages: 0x1c, size: 0x1b000 }, zeros: 0x100 },
+      files: { 'a/0/1/3': archive(538, { 536: table }), 'a/0/7/4': archive(175, { 14: list(622, { 1: 'Écras’Face' }), 90: list(356, { 170: 'Bourg-en-Vol' }) }) },
+    });
+    const game = new FakeMap(ORAS);
+    game.enter({ map: 6, x: 94, y: 172 });
+    game.language(3);
+    const { capabilities } = open(game, rom(AS, 'ECLA'), 'es', file);
+    const [names, overworld] = [capabilities.get(GAME_TEXT) as GameText, capabilities.get(OVERWORLD) as Overworld];
+    expect(await names.place?.(6)).toBe('Bourg-en-Vol');
+    expect((await names.names!('move'))?.[1]).toBe('Écras’Face');
+    await expect.poll(() => overworld.self()).toMatchObject({ world: 'hoenn', mapId: 6, area: 8 });
+  });
+
+  // De la tabla del código del juego (0x0057D650): tiene más formas que la de X e Y, y casi todo cae en otro número.
+  test.each<[string, number, object, number]>([
+    ['Poussifeu', 255, {}, 346],
+    ['Pikachu de concurso', 25, { form: 1 }, 39],
+    ['Sceptile, con su megaforma delante', 254, {}, 345],
+    ['Groudon primigenio', 383, { form: 1 }, 504],
+    ['Frillish hembra', 592, { female: true }, 764],
+    ['Volcanion', 721, {}, 970],
+    ['un huevo', 255, { egg: true }, 973],
+  ])('el icono de %s', async (_, species, over, n) => {
+    const file = cartridge({ files: { 'a/0/9/1': archive(974, { [n]: icon(n) }) } });
+    const sprites = open(new FakeGame(ORAS), rom(AS, 'ECLA'), 'es', file).capabilities.get(SPRITES) as SpriteReader;
+    expect(await sprites.icon({ species, form: 0, egg: false, ...over })).toMatchObject({ width: 40, height: 30 });
+  });
+
+  test('lo que aún no se lee dice que falta', () => {
+    const session = open(new FakeGame(ORAS), rom(AS, 'ECLA'), 'es', new Uint8Array(0x1000));
+    for (const key of [BATTLE, DUO_BATTLE, EXP_SHARE, INSTANT_TEXT, LEVEL_CAP, PARTY_CARE, POKEDEX, REPEL, STORY, LEARNSETS, WILD_ENCOUNTERS, MAP_ITEMS, REMATCH]) expect(session.capabilities.get<unknown>(key), key.id).toEqual(absent('Rubí Omega y Zafiro Alfa'));
     session.dispose();
   });
 });

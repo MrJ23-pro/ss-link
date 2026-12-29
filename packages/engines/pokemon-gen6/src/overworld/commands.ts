@@ -2,29 +2,19 @@
 // (por su huella) y dos trozos de código nuestro que las llaman, en memoria propia (ADR 0074).
 import type { Memory } from '@ss-link/core';
 import { ArmFinder, assemble, type CallPlace, CALLER_SIZE, controlMemory, fingerprint, GameCaller, OwnMemory, type Vec3 } from '@ss-link/system-3ds';
-import { program } from '../game';
+import { type Layout, program } from '../game';
 import type { MapCharacter } from './field';
 
-const { character: C, slots: SLOTS } = program.map;
+type MapLayout = Layout['map'];
 
 /**
- * Las funciones, por sus primeras instrucciones: la que crea un personaje y carga su modelo si no lo está, como hace el
- * juego en sus escenas (la otra, `0x3D41D8`, se para si falta); la que lo quita, y el juego suelta su modelo poco después
+ * Las funciones (`Layout.map.functions`): la que crea un personaje y carga su modelo si no lo está, como hace el juego en
+ * sus escenas (la otra, `0x3D41D8` en X e Y, se para si falta); la que lo quita, y el juego suelta su modelo poco después
  * (la que además lo descarga, `0x3D5818`, se queda esperando con uno cargado así); las que lo ponen en un sitio, lo
  * giran y le dan una acción; y las que miran el suelo de su casilla, dicen si ahí hay sombra (en la hierba alta, no) y se
  * la hacen si no tenía.
  */
-const PRINTS = {
-  create: fingerprint('e92d41f0 e1a04000 e2847b06'),
-  remove: fingerprint('e92d40f0 e1a04000 e3a01001 e59008ac'),
-  place: fingerprint('e92d4010 e1a04000 ec910a08 e28000e8'),
-  turn: fingerprint('e92d4070 e1a04000 e1a05001 e2841028'),
-  tread: fingerprint('e92d40f0 e1a04000 e3e00000 ed2d8b02 e24dd084'),
-  shade: fingerprint('e52d4004 e59018ac e2802b02'),
-  shadow: fingerprint('e92d4010 e1a04000 e59f3080 e59418ac'),
-  animate: fingerprint('e92d4070 e3520008 e1a04000'),
-};
-type Functions = Record<keyof typeof PRINTS | 'reserve', number>;
+type Functions = Record<Exclude<keyof MapLayout['functions'], 'shadow'> | 'reserve', number> & { shadow: number | null };
 
 /** Nuestra memoria: una página, en direcciones que el juego no usa. */
 const OWN = { at: 0x0f00_0000, size: 0x1000, code: 0x40, header: 0x400, list: 0x500, event: 0x800, countdown: 0x840, functions: 0x850 } as const;
@@ -180,14 +170,14 @@ export interface Change {
   action: number | null;
 }
 
-function ourCode(functions: Functions): { bytes: Uint8Array; create: number; update: number; wait: Uint8Array } {
+function ourCode(functions: Functions, { slots, character: C }: MapLayout): { bytes: Uint8Array; create: number; update: number; wait: Uint8Array } {
   const { status, used, ready, noCollision, stays, more, unsaved, id, tileX, tileZ } = C;
   const { size: entrySize, tag, facing, action, actionFacing, transform, newX, newZ } = ENTRY;
   const { bytes, labels } = assemble(`${CREATE}\n${UPDATE}\n${WAIT}`, OWN.at + OWN.code, {
-    slots: SLOTS, slotSize: C.size, status, used, ready, kept: noCollision | stays, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform, newX, newZ, tileX, tileZ,
+    slots, slotSize: C.size, status, used, ready, kept: noCollision | stays, more, unsaved, id, entrySize, tag, facing, action, actionFacing, transform, newX, newZ, tileX, tileZ,
     createCharacter: functions.create, placeCharacter: functions.place, turnCharacter: functions.turn, animateCharacter: functions.animate,
     countdown: OWN.at + OWN.countdown,
-    treadTile: functions.tread, shadeCharacter: functions.shade, shadowCharacter: functions.shadow,
+    treadTile: functions.tread, shadeCharacter: functions.shade, shadowCharacter: functions.shadow ?? functions.shade, // si no la hay, repetir la otra no hace nada
   });
   const table = [labels.nothing, labels.nothing, labels.start, labels.nothing, labels.wait, labels.nothing];
   if (bytes.length > OWN.header - OWN.code) throw new Error('el código no cabe en su sitio');
@@ -205,19 +195,20 @@ export class MapCommands {
   private readonly own: OwnMemory;
   private readonly code: ReturnType<typeof ourCode>;
 
-  private constructor(private readonly memory: Memory, private readonly region: string, place: CallPlace, private readonly functions: Functions) {
+  private constructor(private readonly memory: Memory, private readonly region: string, place: CallPlace, private readonly functions: Functions, private readonly map: MapLayout) {
     this.caller = new GameCaller(memory, region, place);
     this.own = new OwnMemory(memory, region, place, { at: OWN.at, size: OWN.size, func: functions.reserve });
-    this.code = ourCode(functions);
+    this.code = ourCode(functions, map);
   }
 
   /** Con las funciones del juego en marcha, o null si falta alguna. `place.block` es donde acaba su programa. */
-  static find(memory: Memory, region: string, place: CallPlace): MapCommands | null {
+  static find(memory: Memory, region: string, place: CallPlace, map: MapLayout): MapCommands | null {
     const view = memory.read(region, { address: program.start, length: place.block - program.start });
     if (!view) return null;
     const finder = new ArmFinder(view);
-    const found = { ...Object.fromEntries(Object.entries(PRINTS).map(([name, print]) => [name, finder.only(print)])), reserve: controlMemory(finder) } as Record<keyof Functions, number | null>;
-    return Object.values(found).every((at) => at !== null) ? new MapCommands(memory, region, place, found as Functions) : null;
+    const wanted = Object.entries(map.functions).flatMap(([name, print]) => (print === null ? [] : [[name, finder.only(fingerprint(print))] as const]));
+    const found = { shadow: null, ...Object.fromEntries(wanted), reserve: controlMemory(finder) } as Record<keyof Functions, number | null>;
+    return found.reserve !== null && wanted.every(([, at]) => at !== null) ? new MapCommands(memory, region, place, found as Functions, map) : null;
   }
 
   running = () => this.caller.running();
@@ -246,11 +237,11 @@ export class MapCommands {
     for (const [at, value] of fields) view.setUint16(at, value, true);
     view.setFloat32(HEADER.height, who.height, true);
     const header = OWN.at + OWN.header;
-    return !this.running() && this.memory.write(this.region, header, raw) && this.caller.start({ func: this.code.create, args: [manager, header, zone, program.map.spare + 1] });
+    return !this.running() && this.memory.write(this.region, header, raw) && this.caller.start({ func: this.code.create, args: [manager, header, zone, this.map.spare + 1] });
   }
 
   remove = (who: MapCharacter): boolean =>
-    this.caller.start({ func: this.functions.remove, args: [who.at], onlyIf: { address: who.at + C.id, value: who.tag } });
+    this.caller.start({ func: this.functions.remove, args: [who.at], onlyIf: { address: who.at + this.map.character.id, value: who.tag } });
 
   /** Para al jugador con un evento nuestro. Solo cuando el juego no tiene otro. */
   hold(events: number): boolean {
@@ -276,7 +267,7 @@ export class MapCommands {
       view.setInt32(at + ENTRY.action, action ?? NOTHING, true);
       view.setUint32(at + ENTRY.actionFacing, OPPOSITE[facing ?? who.facing] ?? 0, true);
       raw.set(who.transform, at + ENTRY.transform);
-      position.forEach((v, axis) => view.setFloat32(at + ENTRY.transform + C.position + axis * 4, v, true));
+      position.forEach((v, axis) => view.setFloat32(at + ENTRY.transform + this.map.character.position + axis * 4, v, true));
       view.setFloat32(at + ENTRY.newX, Math.floor(position[0] / program.tile), true);
       view.setFloat32(at + ENTRY.newZ, Math.floor(position[2] / program.tile), true);
     });
