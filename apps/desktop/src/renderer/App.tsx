@@ -234,7 +234,8 @@ export function App({ extras }: { extras?: AppExtras } = {}) {
           const data = new ImageData(rgba, width, height);
           paintScreens(data, screens.current, canvases.current);
           const { filter } = live.current;
-          if (image.detail || isShader(filter)) paintFiltered(data, screens.current, filtered.current, isShader(filter) ? filter : 'plain', image.detail);
+          // Siempre: sin filtro y sin detalle, esconde lo último que se pintó.
+          paintFiltered(data, screens.current, filtered.current, isShader(filter) ? filter : 'plain', image.detail);
         };
         showFrame(image, paint, ack);
       }
