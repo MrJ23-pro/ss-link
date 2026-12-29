@@ -3,6 +3,7 @@
 Motor Pokémon (6.ª generación): X e Y (capa `engine`: depende de `core`, `family-pokemon` y `system-3ds`). Cambian el juego en marcha `overworld/` y `party-care.ts`, que además ejecutan código en él (ADR 0074), `duo-battle/`, `exp/`, `repel.ts` e `instant-text.ts`; `story/` escribe en la partida, y lo demás **solo lee**.
 
 - **X e Y son un programa y dos juegos**: cómo son sus objetos por dentro está en `game.ts` (`program`), y las direcciones de cada ROM, en `versions/*.json`. En las dos ROMs europeas 1.0 son iguales. Nunca «si es X».
+- **Rubí Omega y Zafiro Alfa** (`UNREAD`, en `game.ts`) solo se identifican, para poder jugarlos: son otro programa, y ninguna dirección ni sitio de la ROM de X e Y vale. Todo se da como ausente.
 - `identifyGen6`: huella → código completo («no verificada») → prefijo `EKJ`/`EK2`, y solo en 3DS. Con solo el prefijo no se lee nada: `scanParty` recorre la memoria entera, y en la 3DS no se puede.
 - **Se llega a todo desde direcciones fijas del programa** (`0x005…`), y se lee siempre a trozos. Lo primero de cada objeto dice de qué clase es (`gameDataClass`…): si no es la esperada, es otro programa, como el de la actualización 1.5, y se dice que esa versión no se sabe leer.
 - `PARTY`: `[gamePointer]` `+0x1C` es el juego en marcha; en `+0x14`, el equipo: seis punteros y la cantidad en `+0x18`. Los 232 bytes de cada Pokémon y los 28 de combate están en sitios distintos.

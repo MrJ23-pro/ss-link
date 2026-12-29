@@ -153,6 +153,8 @@ The first time you see each place or battle, the game may slow down for a moment
 
 **Save indoors in Lumiose City.** Version 1.0 of X and Y has a well-known bug: if you save on some spots of the city's streets, the game may freeze when you continue. ss-link notices it after about 10 seconds and offers **Recuperar partida** (recover save): you continue inside a building on the same street, with your team and everything else as it was. The original save is kept in `<game>.sav.reparada.bak` (only the latest), and you can put it back the same way as the `.sav.bak`. If you choose **Ahora no** (not now), nothing changes: you can load a save state or open the game again.
 
+**Pokémon Omega Ruby and Alpha Sapphire** open too, but only to play and save: the team, the map and everything you do with friends are still missing.
+
 If you open a 3DS game that ss-link doesn't know, you can play it, but without the features that need to understand it.
 
 **Friends on the map.** In HeartGold, SoulSilver, Platinum, Diamond or Pearl, in any language the app recognizes, in the Spanish Black and White and the French Black, and in X and Y, the other players in the room who are in your region walk around in your game like any other character. In HeartGold and SoulSilver their Pokémon follows them, Shiny ones included. You see them if they are on your map or, outdoors, up to 20 tiles away. You can walk through them. Everyone in the room is always visible: the only way into a room is with its code. In X and Y, friends look like the default boy or girl without the hat, not in the clothes they chose, and always on foot: someone on a bike, on skates or riding a Pokémon is seen running at that speed, and someone using Surf, swimming.

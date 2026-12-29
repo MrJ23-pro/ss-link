@@ -29,6 +29,7 @@ export interface Texts {
   noItems: string;
   readingItems: string;
   notYet: string;
+  notReadYet: string;
   noInstantText: string;
   noExp: string;
   noExpRoom: string;
@@ -54,6 +55,7 @@ export const es: Texts = {
   noItems: 'No se pueden leer los objetos de este mapa',
   readingItems: 'Leyendo los objetos del mapa',
   notYet: 'Todavía no se puede en Pokémon X e Y',
+  notReadYet: 'Todavía no se puede en Pokémon Rubí Omega y Zafiro Alfa',
   noInstantText: 'Esta versión del juego no permite el texto instantáneo',
   noExp: 'Esta versión del juego no permite cambiar la experiencia',
   noExpRoom: 'No queda sitio en la memoria del juego para cambiar la experiencia',

@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en otro teléfono, con los juegos de DS. La app de escritorio es Electron, que no existe en Android, pero casi todo su código no depende de él: el motor es Node con un núcleo libretro y la ventana es una página. De momento es para uso privado: un APK que se instala a mano, sin tienda.
+Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en otro teléfono, con los juegos de DS y de 3DS. La app de escritorio es Electron, que no existe en Android, pero casi todo su código no depende de él: el motor es Node con un núcleo libretro y la ventana es una página. De momento es para uso privado: un APK que se instala a mano, sin tienda.
 
 ## Decisión
 
@@ -15,7 +15,7 @@ Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en 
 - **Los botones en pantalla son un mando más** para la ventana (`navigator.getGamepads`).
 - **En una consola de dos pantallas** (la AYN Thor), la táctil de la DS va en la otra: la página abre una ventana con `window.open`, `MainActivity` la pone en una `Presentation` sobre esa pantalla y la página dibuja en ella directamente. Solo con un juego en marcha. Si no hay otra pantalla o Android no deja usarla, las dos van en una, como en un teléfono. Android no dice si la otra pantalla se toca (puede ser una tele), así que un botón las junta, y se recuerda. La app va siempre en la principal, porque Android no deja poner ahí una `Presentation`.
 - **En segundo plano se guarda y se para**: Android puede cerrar la app sin avisar.
-- La 3DS no está: su núcleo dibuja con Vulkan sin ventana y pide más potencia.
+- **El de 3DS es el nuestro** (ADR 0073), compilado aparte con `tools/core/azahar/build-android.sh`: el oficial no deja leer la memoria del juego. Abre el Vulkan del teléfono y dibuja a la resolución de la consola.
 - **Vive en `apps/desktop`**, no en un paquete suyo: usa medio escritorio, y un paquete no puede importar archivos de otro (ADR 0003).
 
 ## Alternativas consideradas
@@ -32,5 +32,6 @@ Se quiere jugar desde un teléfono Android con quien juega en el ordenador o en 
 - El Node de Android es un 18 sin ICU: lo que le falta lo ponen `src/android/node/compat.ts` y `android/build.mjs`. Usar en el motor algo más moderno puede romper solo Android.
 - Cambiar `App.tsx` o `style.css` cambia también la app del teléfono.
 - El dibujado va siempre a la resolución de la consola: el núcleo oficial para Android está compilado sin OpenGL. Por eso no se ofrece el ajuste de resolución (ADR 0070), y sí los filtros, que amplían la imagen hasta la de la pantalla.
+- La 3DS pide Vulkan 1.1 y mucha más potencia que la DS: que un teléfono llegue a su velocidad hay que mirarlo en él.
 - Solo funciona en teléfonos de 64 bits (arm64) con Android 8 o posterior.
 - `pnpm build` no compila nada de Android: el APK pide el SDK de Android y se hace aparte (`pnpm --filter @ss-link/desktop apk`).

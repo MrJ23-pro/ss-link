@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import type { RequestListener } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { FsStorage } from '@ss-link/adapter-storage-fs';
+import { systemFor } from '@ss-link/core';
 import type { WebSocket } from 'ws';
 import rooms from '../../../rooms.json';
 import { contentSecurityPolicy } from '../../build/csp';
@@ -19,11 +20,11 @@ import { LibrarySession } from '../../main/rom-library';
 import { RomAccess } from '../../main/rom-access';
 import { pickRoomsUrl } from '../../main/rooms-url';
 import { EngineSupervisor, type ChildLike } from '../../main/supervisor';
+import { plugins, romExtensions } from '../../plugins';
 import type { FromMain, ToMain } from '../protocol';
 import { texts } from '../texts';
 import { decode, encode } from '../wire';
 import { importSave, keepRom, pickedFile, pruneRoms, readSave } from './imports';
-import { plugins } from './plugins';
 import { listenLocal, requestUrl } from './socket';
 import { roomVersion } from './version';
 
@@ -151,9 +152,9 @@ const calls: Record<string, (...args: never[]) => unknown> = {
   'preview-rom': async (picked: unknown) => {
     await pruned;
     const file = pickedFile(root, picked);
-    if (extname(file.name).toLowerCase() !== '.nds') {
+    if (!romExtensions(plugins).includes(extname(file.name).slice(1).toLowerCase())) {
       rmSync(file.path);
-      throw new Error(texts[locale()].notNds);
+      throw new Error(texts[locale()].notRom);
     }
     return session.preview(await keepRom(root, file, romFile));
   },
@@ -161,7 +162,7 @@ const calls: Record<string, (...args: never[]) => unknown> = {
   'remove-rom': (id: string) => session.remove(id),
   'library-path': async (id: string) => roms.allow(await session.path(id)),
   'load-rom': (path: unknown) => {
-    resolution = 1; // dibujar a más necesita la ventana oculta de OpenGL, que solo hay en Windows
+    resolution = 1; // en DS, a más necesita la ventana oculta de OpenGL, que solo hay en Windows; en 3DS falta medir si el dispositivo llega
     return roms.load(path);
   },
   'change-game': () => closing.changeGame(),
@@ -169,7 +170,7 @@ const calls: Record<string, (...args: never[]) => unknown> = {
     const { path } = pickedFile(root, picked);
     try {
       if (supervisor.running) throw new Error(texts[locale()].closeFirst);
-      const bytes = readSave(path);
+      const bytes = readSave(path, systemFor(await session.path(id as string), plugins)?.id);
       if (!bytes) throw new Error(texts[locale()].notSave);
       await importSave(root, await saveOf(id), bytes, (key, data) => storage.put(key, data));
     } finally {

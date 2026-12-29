@@ -7,7 +7,7 @@ import { battleReader } from './battle';
 import { Duel } from './duo-battle/duel';
 import { loadTrainers } from './duo-battle/trainers';
 import { GameExp } from './exp/exp';
-import { games } from './game';
+import { games, UNREAD } from './game';
 import { ENGINE_ID, identifyGen6 } from './identify';
 import { mapItems } from './items/map-items';
 import { instantText } from './instant-text';
@@ -35,6 +35,11 @@ const versions = loadVersions();
 const NOT_YET = [
   PLAYER_BATTLE, REMATCH,
 ];
+/** Lo que hace con X e Y. */
+const ONLY_XY = [
+  BATTLE, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, GAME_TEXT, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, ON_SCREEN, OVERWORLD, PARTY, PARTY_CARE,
+  POKEDEX, POSITION, REPEL, SAVE_REPAIR, SPRITES, STORY, WILD_ENCOUNTERS,
+];
 
 /** Motor Pokémon (6.ª generación): X e Y. Cambian el juego los amigos en el mapa y, si se piden, los combates y la historia en pareja, la cura, el repelente, el texto instantáneo, el reparto de la experiencia y el tope de nivel. */
 export const gen6Engine: EnginePlugin = {
@@ -47,6 +52,13 @@ export const gen6Engine: EnginePlugin = {
   identify: (rom) => identifyGen6(rom, versions),
   activate(ctx, match) {
     const t = texts[ctx.locale];
+    if (UNREAD.includes(match.gameId)) {
+      const absent = [
+        ...[...ONLY_XY, ...NOT_YET].map((key) => ctx.capabilities.provide<unknown>(key, unavailable(t.notReadYet), 'engine')),
+        ctx.capabilities.provide(WIDE_VIEW, unavailable(t.alreadyWide), 'engine'),
+      ];
+      return { dispose: () => absent.forEach((a) => a.dispose()) };
+    }
     const version = versions.find((v) => v.id === match.versionId);
     const memory = ctx.ports.get(MEMORY);
     const region = memory?.regions()[0]?.name;

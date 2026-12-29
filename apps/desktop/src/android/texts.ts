@@ -2,8 +2,8 @@
 import type { Locale } from '@ss-link/core';
 
 const es = {
-  notNds: 'Elige un archivo .nds. Si está dentro de un .zip, descomprímelo antes.',
-  notSave: 'Ese archivo no parece una partida de DS (.sav).',
+  notRom: 'Elige un archivo .nds, .3ds o .cci. Si está dentro de un .zip, descomprímelo antes.',
+  notSave: 'Ese archivo no parece una partida de este juego.',
   noSave: 'Este juego aún no tiene partida guardada.',
   noGame: 'Ese juego ya no está en la biblioteca.',
   closeFirst: 'Cierra antes el juego.',
@@ -32,8 +32,8 @@ const es = {
 export type AndroidTexts = typeof es;
 
 const en: AndroidTexts = {
-  notNds: 'Choose a .nds file. If it is inside a .zip, extract it first.',
-  notSave: "That file doesn't look like a DS save (.sav).",
+  notRom: 'Choose a .nds, .3ds or .cci file. If it is inside a .zip, extract it first.',
+  notSave: "That file doesn't look like a save of this game.",
   noSave: 'This game has no save yet.',
   noGame: 'That game is no longer in the library.',
   closeFirst: 'Close the game first.',

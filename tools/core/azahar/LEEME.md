@@ -13,6 +13,8 @@ cambios:
 | `patches/05-clock.patch` | `sslink_set_clock`: la hora de la consola |
 | `patches/06-unseen-frames.patch` | No trae de la tarjeta gráfica las imágenes que la app no va a enseñar (`GET_AUDIO_VIDEO_ENABLE` sin vídeo). El juego avanza igual |
 | `build.sh` | Lo compila (MSYS2 MINGW64) y lo empaqueta con su licencia, los parches y `FUENTES.txt` |
+| `build-android.sh` | Lo compila para la app de Android (ADR 0080), en Linux o macOS y con el NDK |
+| `android/01-android.patch` | Solo en ese: abre el Vulkan del teléfono y usa la función de errores de su biblioteca de C |
 
 Para usarlo, la opción `citra_graphics_api` tiene que ser `Vulkan`. Con OpenGL hace falta una ventana oculta y, en tarjetas
 AMD, el juego se para 45 s la primera vez que entra al mapa.

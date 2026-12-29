@@ -1,11 +1,19 @@
 import type { EngineGame } from '@ss-link/core';
 
 const covers = 'https://images.wikidexcdn.net/mwuploads/wikidex/';
-/** Los juegos del motor. Los dos son el mismo programa (ADR 0008). */
+/** Los juegos del motor. X e Y son el mismo programa (ADR 0008); Rubí Omega y Zafiro Alfa, otro, que aún no se lee. */
 export const games: readonly EngineGame[] = [
   { id: 'x', name: 'Pokémon X', prefixes: ['EKJ'], coverUrl: covers + '8/81/latest/20130621162341/Pokémon_X_Carátula.png' },
   { id: 'y', name: 'Pokémon Y', prefixes: ['EK2'], coverUrl: covers + '6/6f/latest/20130621162348/Pokémon_Y_Carátula.png' },
+  { id: 'omega-ruby', name: 'Pokémon Rubí Omega', prefixes: ['ECR'], coverUrl: covers + '5/5d/latest/20150827182103/Carátula_Pokémon_Rubí_Omega.png' },
+  { id: 'alpha-sapphire', name: 'Pokémon Zafiro Alfa', prefixes: ['ECL'], coverUrl: covers + 'a/a6/latest/20150827181525/Carátula_Pokémon_Zafiro_Alfa.png' },
 ];
+
+/**
+ * Se identifican para poder jugarlos, pero nada de este motor vale para ellos: ni las direcciones de la memoria ni los sitios
+ * de la ROM son los de X e Y.
+ */
+export const UNREAD: readonly string[] = ['omega-ruby', 'alpha-sapphire'];
 
 /** Cómo son por dentro los objetos del programa de X e Y. Dónde empiezan, en `versions/*.json`. */
 export const program = {

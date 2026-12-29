@@ -49,8 +49,13 @@ const DSV_FOOTER = '|<--Snip above here to create a raw sav by excluding this De
 /** De 512 bytes a 8 MiB, siempre una potencia de dos: lo que miden las memorias de los cartuchos. */
 const isSaveSize = (n: number) => n >= 512 && n <= 8 << 20 && (n & (n - 1)) === 0;
 
-export function readSave(path: string): Buffer | null {
+/** La de 3DS es el archivo `main` de su carpeta: lo que mide depende del juego, siempre bloques de 512 bytes. */
+const isSaveSize3ds = (n: number) => n >= 512 && n <= 8 << 20 && n % 512 === 0;
+
+/** Los bytes de la partida, o null si no lo parece. `systemId`: la consola del juego que la va a usar. */
+export function readSave(path: string, systemId = 'nds'): Buffer | null {
   const bytes = readFileSync(path);
+  if (systemId === '3ds') return isSaveSize3ds(bytes.length) ? bytes : null;
   const footer = bytes.length > 512 ? bytes.lastIndexOf(Buffer.from(DSV_FOOTER)) : -1;
   const save = footer < 0 ? bytes : bytes.subarray(0, footer);
   return isSaveSize(save.length) ? save : null;

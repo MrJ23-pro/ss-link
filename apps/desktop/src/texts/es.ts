@@ -15,6 +15,8 @@ export const es = {
     white: 'Pokémon Blanco',
     x: 'Pokémon X',
     y: 'Pokémon Y',
+    'omega-ruby': 'Pokémon Rubí Omega',
+    'alpha-sapphire': 'Pokémon Zafiro Alfa',
   },
   versions: {
     'diamond-es': 'Pokémon Edición Diamante (España)',

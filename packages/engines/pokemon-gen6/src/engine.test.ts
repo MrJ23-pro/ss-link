@@ -1,5 +1,5 @@
 import { CapabilityRegistry, type CoreEvents, type Emulator, EMULATOR, EventBus, isUnavailable, type Locale, MEMORY, PortRegistry, ROM, type SessionContext, WIDE_VIEW } from '@ss-link/core';
-import { type Actor, BATTLE, type BattleReader, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, LEVEL_CAP, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REMATCH, REPEL, STORY } from '@ss-link/family-pokemon';
+import { type Actor, BATTLE, type BattleReader, DUO_BATTLE, EXP_SHARE, FRIEND_INTERACTION, type FriendInteraction, INSTANT_TEXT, LEARNSETS, LEVEL_CAP, MAP_ITEMS, type Overworld, OVERWORLD, PARTY, PARTY_CARE, POKEDEX, type Pokedex, POSITION, REMATCH, REPEL, SPRITES, STORY, WILD_ENCOUNTERS } from '@ss-link/family-pokemon';
 import { rawPk6 } from '@ss-link/family-pokemon/testing';
 import { cartridge, garcFile } from '@ss-link/system-3ds/testing';
 import { describe, expect, test } from 'vitest';
@@ -22,12 +22,12 @@ describe('identificación (ADR 0008)', () => {
   });
 
   test('ni otro juego de 3DS ni uno de DS con ese código', () => {
-    expect(gen6Engine.identify(rom('0', 'ECRA'))).toBeNull(); // Rubí Omega
+    expect(gen6Engine.identify(rom('0', 'BNDA'))).toBeNull(); // Sol
     expect(gen6Engine.identify(rom('0', 'EK2A', 'nds'))).toBeNull();
   });
 
   test('cada juego se anuncia con su carátula (ADR 0062)', () => {
-    expect(gen6Engine.games.map((g) => g.id)).toEqual(['x', 'y']);
+    expect(gen6Engine.games.map((g) => g.id)).toEqual(['x', 'y', 'omega-ruby', 'alpha-sapphire']);
     for (const g of gen6Engine.games) expect(g.coverUrl).toMatch(/^https:\/\/.*\.png$/);
   });
 
@@ -51,6 +51,20 @@ function open(game: FakeGame | null = new FakeGame(), identity = rom(Y, 'EK2A'),
   const read = <T>(cap: { read(): T } | { unavailable: true; reason: string }) => ('read' in cap ? cap.read() : cap);
   return { party: () => read(capabilities.get(PARTY)), position: () => read(capabilities.get(POSITION)), capabilities, ports, dispose: () => active.dispose() };
 }
+describe('Rubí Omega y Zafiro Alfa: se juegan, pero aún no se leen', () => {
+  test.each([['omega-ruby', 'ECRA'], ['alpha-sapphire', 'ECLA']])('%s se reconoce por su código', (gameId, code) => {
+    expect(gen6Engine.identify(rom('0', code))).toMatchObject({ gameId, level: 'prefix', versionId: null });
+  });
+
+  test('todo lo que da el motor dice que falta, sin leer la memoria ni la ROM con los sitios de X e Y', () => {
+    const game = new FakeGame();
+    game.party([rawPk6({ species: 653 })]);
+    const session = open(game, rom('0', 'ECLA'), 'es', new Uint8Array(0x1000));
+    for (const key of [PARTY, POSITION, BATTLE, OVERWORLD, DUO_BATTLE, EXP_SHARE, INSTANT_TEXT, LEVEL_CAP, PARTY_CARE, POKEDEX, REPEL, STORY, LEARNSETS, SPRITES, WILD_ENCOUNTERS, MAP_ITEMS, REMATCH]) expect(session.capabilities.get<unknown>(key)).toEqual(absent('Rubí Omega y Zafiro Alfa'));
+    session.dispose();
+  });
+});
+
 const absent = (reason: string) => ({ unavailable: true, reason: expect.stringContaining(reason) });
 const hps = (party: ReturnType<ReturnType<typeof open>['party']>) => (isUnavailable(party) ? party.reason : party.mons.map((m) => [m.species, m.hp]));
 

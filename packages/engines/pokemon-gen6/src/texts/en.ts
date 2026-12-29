@@ -13,6 +13,7 @@ export const en: Texts = {
   noItems: "The items on this map can't be read",
   readingItems: "Reading the items on this map",
   notYet: "This isn't supported in Pokémon X and Y yet",
+  notReadYet: "This isn't supported in Pokémon Omega Ruby and Alpha Sapphire yet",
   noInstantText: "This version of the game doesn't support instant text",
   noExp: "This version of the game doesn't support changing experience",
   noExpRoom: "There is no room in the game's memory to change experience",

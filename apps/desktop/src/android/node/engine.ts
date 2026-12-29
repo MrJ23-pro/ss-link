@@ -9,8 +9,8 @@ import { consoleFor } from '../../engine/console-for';
 import { EngineHost, everyTick } from '../../engine/host';
 import { runEngineProcess, type ParentLike } from '../../engine/process';
 import { romFile } from '../../engine/rom-file';
+import { plugins } from '../../plugins';
 import { EnginePort } from './engine-port';
-import { plugins } from './plugins';
 import { listenLocal } from './socket';
 
 let host: EngineHost | null = null;

@@ -52,6 +52,13 @@ test('una partida: el .sav tal cual, el .dsv sin lo que añade DeSmuME, y nada m
   expect(readSave(put('c', 'esto no es una partida'))).toBeNull();
 });
 
+test('una partida de 3DS no mide una potencia de dos, y solo vale para un juego de 3DS', () => {
+  const save = new Uint8Array(0x76000).fill(7);
+  expect(readSave(put('a', save), '3ds')).toEqual(Buffer.from(save));
+  expect(readSave(put('b', save))).toBeNull();
+  expect(readSave(put('c', 'esto no es una partida'), '3ds')).toBeNull();
+});
+
 test('importar una partida deja una copia de la que había, y otra importación no la pisa', async () => {
   writeFileSync(join(root, 'saves/Negro.sav'), 'original');
   const bring = (data: string) => importSave(root, 'Negro', Buffer.from(data), async (key, bytes) => writeFileSync(join(root, key), bytes));

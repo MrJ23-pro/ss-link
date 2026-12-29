@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sha256, TAR } from '../../../tools/core/pinned-core.mjs';
 
 /** El único procesador para el que se compila: el de los teléfonos desde hace años. */
@@ -22,6 +23,16 @@ const KOFFI = {
   url: `https://registry.npmjs.org/@koromix/koffi-android-arm64/-/koffi-android-arm64-${KOFFI_VERSION}.tgz`,
   sha256: '9a76066444be9cc8f5f08b0889aa2b1cf4b7c3e51d75dbb87a24a746911ba943',
 };
+
+/**
+ * El de 3DS, que no se descarga: Azahar no publica uno que deje leer la memoria del juego (ADR 0073), así que se compila con
+ * `tools/core/azahar/build-android.sh`. Va por versión: con otro `source.env`, el compilado antes ya no vale.
+ */
+export function azaharFile() {
+  const env = readFileSync(fileURLToPath(new URL('../../../tools/core/azahar/source.env', import.meta.url)), 'utf8');
+  const value = (name) => new RegExp(`^${name}=(\\S+)`, 'm').exec(env)[1];
+  return `libazahar_libretro-${value('AZAHAR_VERSION')}-sslink.${value('SSLINK_BUILD')}.so`;
+}
 
 async function archive(dir, { url, sha256: hash }) {
   const file = join(dir, url.split('/').pop());
@@ -52,6 +63,9 @@ function extract(file, name, to) {
 /** Deja en `dir` las bibliotecas, menos las que salen del NDK. */
 export async function fetchNatives(dir, downloads) {
   mkdirSync(dir, { recursive: true });
+  const azahar = join(downloads, azaharFile());
+  if (!existsSync(azahar)) throw new Error(`Falta ${azahar}: compílalo con tools/core/azahar/build-android.sh.`);
+  copyFileSync(azahar, join(dir, 'libazahar_libretro.so'));
   extract(await archive(downloads, NODE), `bin/${ABI}/libnode.so`, join(dir, 'libnode.so'));
   extract(await archive(downloads, MELONDS), 'melondsds_libretro-android-Release/cores/melondsds_libretro_android.so', join(dir, 'libmelondsds_libretro.so'));
   extract(await archive(downloads, KOFFI), 'package/android_arm64/koffi.node', join(dir, 'libkoffi.so'));

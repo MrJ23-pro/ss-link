@@ -15,6 +15,8 @@ export const en: Texts = {
     white: 'Pokémon White',
     x: 'Pokémon X',
     y: 'Pokémon Y',
+    'omega-ruby': 'Pokémon Omega Ruby',
+    'alpha-sapphire': 'Pokémon Alpha Sapphire',
   },
   versions: {
     'diamond-es': 'Pokémon Diamond (Spain)',
