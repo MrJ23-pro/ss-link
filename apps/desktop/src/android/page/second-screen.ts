@@ -16,6 +16,7 @@ export interface SecondScreenOptions<W> {
 
 export class SecondScreen<W extends SecondWindow> {
   private wanted = false;
+  private allowed = true;
   /** Las veces que se ha pedido, haya salido bien o no. Se olvidan al salir del juego y al quitar la pantalla. */
   private tries = 0;
   private opened: W | null = null;
@@ -29,9 +30,15 @@ export class SecondScreen<W extends SecondWindow> {
     this.update();
   }
 
+  /** El jugador puede preferir las dos juntas: la otra pantalla puede ser una tele, que no se toca. */
+  allow(on: boolean): void {
+    this.allowed = on;
+    this.update();
+  }
+
   /** También cuando se pone o se quita una pantalla. */
   update(): void {
-    if (this.wanted && this.options.has()) {
+    if (this.wanted && this.allowed && this.options.has()) {
       if (this.tries > 0 && !this.opened?.closed) return;
       this.drop();
       if (this.tries === TRIES) return;

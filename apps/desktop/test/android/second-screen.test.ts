@@ -72,3 +72,17 @@ test('si Android cierra la ventana con la pantalla puesta, se abre otra, pero no
   expect(opened).toHaveLength(3);
   expect(shown.at(-1)).toBeNull();
 });
+
+test('si el jugador quiere las dos juntas (la otra es una tele, que no se toca), se cierra y no vuelve a abrirse', () => {
+  const { screen, opened, shown } = device();
+  screen.want(true);
+  screen.ready(opened[0]);
+  screen.allow(false);
+  expect(opened[0].close).toHaveBeenCalledOnce();
+  expect(shown.at(-1)).toBeNull();
+  screen.want(false);
+  screen.want(true);
+  expect(opened).toHaveLength(1);
+  screen.allow(true);
+  expect(opened).toHaveLength(2);
+});

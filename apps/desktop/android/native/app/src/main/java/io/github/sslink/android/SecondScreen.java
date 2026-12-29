@@ -29,6 +29,8 @@ class SecondScreen {
     private final Runnable changed;
     private final DisplayManager displays;
     private Panel panel;
+    /** La app está delante. */
+    private boolean front = true;
     /** La pantalla en la que está la app. */
     private volatile int own;
 
@@ -89,7 +91,7 @@ class SecondScreen {
         if (display == null) return null;
         try {
             panel = new Panel(display);
-            panel.show();
+            if (front) panel.show(); // si no, al volver
             return panel.web;
         } catch (RuntimeException e) { // InvalidDisplayException: se ha ido mientras tanto, o Android no deja
             Log.w(MainActivity.TAG, "No se pudo usar la otra pantalla", e);
@@ -106,6 +108,7 @@ class SecondScreen {
 
     /** Con la app en segundo plano, la otra pantalla es de quien esté delante. */
     void visible(boolean on) {
+        front = on;
         if (panel == null) return;
         if (on) panel.show();
         else panel.hide();

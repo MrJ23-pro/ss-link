@@ -18,16 +18,24 @@ const gamepads = navigator.getGamepads?.bind(navigator) ?? (() => []);
 navigator.getGamepads = () => [...gamepads(), pad.read()] as Gamepad[];
 stylus(window);
 
+/** Se recuerda en el dispositivo: quien enseña el juego en una tele la tendrá otra vez. */
+const TOGETHER = 'sslink.android.together';
+const hasOther = () => window.SslinkAndroid.hasSecondScreen?.() ?? false;
+let showOther: (there: boolean) => void = () => {};
 let showTouch: (where: Window | null) => void = () => {};
 const second = new SecondScreen<Window>({
-  has: () => window.SslinkAndroid.hasSecondScreen?.() ?? false,
+  has: hasOther,
   open: () => window.open('second.html', '_blank'),
   changed: (where) => {
     document.documentElement.classList.toggle('two-screens', where !== null);
     showTouch(where);
   },
 });
-window.sslinkScreens = () => second.update();
+second.allow(window.localStorage.getItem(TOGETHER) === null);
+window.sslinkScreens = () => {
+  second.update();
+  showOther(hasOther());
+};
 window.sslinkSecondReady = (where) => {
   stylus(where);
   second.ready(where);
@@ -55,6 +63,15 @@ function Phone({ android }: { android: AndroidApi }) {
   const [portrait, setPortrait] = useState(PORTRAIT.matches);
   const [touch, setTouch] = useState<Window | null>(null);
   showTouch = setTouch;
+  const [other, setOther] = useState(hasOther);
+  showOther = setOther;
+  const [together, setTogether] = useState(() => window.localStorage.getItem(TOGETHER) !== null);
+  const join = (on: boolean) => {
+    if (on) window.localStorage.setItem(TOGETHER, '1');
+    else window.localStorage.removeItem(TOGETHER);
+    setTogether(on);
+    second.allow(!on);
+  };
   /** Lo que ha elegido el jugador. Sin elegir, con dos pantallas no hacen falta: quien las tiene lleva botones de verdad. */
   const [padChosen, setPadShown] = useState<boolean | null>(null);
   const padShown = padChosen ?? !touch;
@@ -87,6 +104,7 @@ function Phone({ android }: { android: AndroidApi }) {
           <nav id="phone-bar">
             <button type="button" onClick={() => setColumn(true)}>{t.panel}</button>
             <button type="button" aria-label={padShown ? t.hidePad : t.showPad} title={padShown ? t.hidePad : t.showPad} onClick={() => setPadShown(!padShown)}>🎮</button>
+            {other && <button type="button" onClick={() => join(!together)}>{together ? t.apart : t.together}</button>}
           </nav>
         )}
         {!playing && <button type="button" id="open-saves" onClick={() => setSavesOpen(true)}>{t.saves}</button>}

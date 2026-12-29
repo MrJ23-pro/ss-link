@@ -109,7 +109,9 @@ export class Input {
       remove.splice(0).forEach((off) => off());
       release();
     };
-    this.listening.signal.addEventListener('abort', () => remove.splice(0).forEach((off) => off()));
+    const { signal } = this.listening;
+    signal.addEventListener('abort', dispose);
+    remove.push(() => signal.removeEventListener('abort', dispose));
     return { dispose };
   }
 
